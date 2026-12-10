@@ -1,0 +1,62 @@
+backend:
+  name: github
+  repo: lucaswsluiter-coder/lwsluiter-site
+  branch: main
+  commit_messages:
+    create: "Add {{collection}}"
+    update: "Update essays"
+
+site_url: https://lwsluiter.au
+display_url: https://lwsluiter.au
+media_folder: images
+public_folder: /images
+editor:
+  preview: false
+
+collections:
+  - name: writing
+    label: Writing
+    files:
+      - name: essays
+        label: Essays
+        file: data/essays.json
+        fields:
+          - label: Essays
+            name: essays
+            widget: list
+            add_to_top: true
+            label_singular: essay
+            summary: "{{fields.title}}"
+            fields:
+              - label: Title
+                name: title
+                widget: string
+                hint: "Put *asterisks* around a case name to set it in italics, e.g. *Kramer v Stone*."
+              - label: Date shown
+                name: date
+                widget: string
+                hint: "As you want it to read, e.g. December 2026."
+              - label: Catchwords
+                name: catchwords
+                widget: string
+                required: false
+                hint: "Area of law in capitals, then each point, separated by a spaced dash. e.g. EQUITY – proprietary estoppel – whether clear and unequivocal"
+              - label: The argument in brief
+                name: brief
+                widget: text
+                hint: "Two or three sentences stating your position."
+              - label: Essay
+                name: body
+                widget: text
+                hint: "Leave a blank line between paragraphs. Paragraphs are numbered for you. Use *asterisks* for italics and **double asterisks** for bold. Lines starting 1. 2. 3. become a list under the paragraph above."
+              - label: Note at the foot
+                name: note
+                widget: text
+                required: false
+                hint: "Optional. e.g. a disclosure of your connection to the case."
+              - label: Hide from the site
+                name: draft
+                widget: boolean
+                default: false
+                required: false
+                hint: "Switch on to keep this essay off the site while you work on it."
