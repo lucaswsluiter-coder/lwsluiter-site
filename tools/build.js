@@ -16,6 +16,7 @@ const footer = '<footer>' + between('<footer>', '</footer>') + '</footer>';
 const arrive = '<script>' + between('/*<arrive>*/', '/*</arrive>*/') + '</script>';
 const curtain = '<div class="curtain" id="curtain" aria-hidden="true"></div><script>if (window.CL) document.getElementById(\'curtain\').textContent = CL;</script>';
 const nav = '<script>' + between('/*<nav>*/', '/*</nav>*/') + '</script>';
+const counter = (html.match(/<script data-goatcounter[^>]*><\/script>/) || [''])[0];
 const icon = (html.match(/<link rel="icon"[^>]*>/) || [''])[0];
 const data = JSON.parse(fs.readFileSync(path.join(root, 'data/essays.json'), 'utf8'));
 const essays = (data.essays || []).filter(e => e && e.title && !e.draft);
@@ -86,6 +87,7 @@ document.addEventListener('click', function (e) {
 });
 </script>
 ${nav}
+${counter}
 </body>
 </html>
 `;
@@ -132,6 +134,7 @@ ${o.header}
 <main id="view">${o.main}</main>
 ${footer}
 ${o.script || ''}${nav}
+${counter}
 </body>
 </html>
 `;
