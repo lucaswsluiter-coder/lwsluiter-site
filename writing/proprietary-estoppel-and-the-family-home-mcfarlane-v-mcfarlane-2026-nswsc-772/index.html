@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try { var CL = sessionStorage.getItem('curtain'); if (CL !== null) { sessionStorage.removeItem('curtain'); document.documentElement.className += ' arriving'; } } catch (e) {}</script>
 <title>Proprietary estoppel and the family home: McFarlane v McFarlane [2026] NSWSC 772 | Lucas William Sluiter</title>
 <meta name="description" content="McFarlane does not change the law, merely reshapes it. I argue that the strictness of the ‘clear and unequivocal’ requirement is right, and that a person should remain free to change their Will. The cost is that the law places the risk on families who behave like families, though, I think such a cost is worth bearing.">
 <meta name="author" content="Lucas William Sluiter">
@@ -204,6 +205,9 @@
   .contact .go { font: 500 16px var(--ui); white-space: nowrap; } .contact .go a { padding-bottom: 5px; border-bottom: 1px solid rgba(243,244,241,.6); } .contact .go a:hover { border-bottom-color: #fff; }
 
   .curtain { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 0 32px; text-align: center; background: var(--ink); color: var(--paper); font-size: clamp(34px, 5vw, 68px); font-weight: 500; letter-spacing: -.02em; line-height: 1.08; transform: translateY(101%); pointer-events: none; }
+  html.arriving .curtain, .curtain.held { transform: none; }
+  html.arriving body { background: var(--ink); }
+  html.arriving .hero h1 .ln > span, html.arriving .hero .under { animation-play-state: paused; }
   .curtain.in { transition: transform .5s cubic-bezier(.7,0,.2,1); transform: none; }
   .curtain.out { transition: transform .6s cubic-bezier(.7,0,.2,1); transform: translateY(-101%); }
 
@@ -263,6 +267,7 @@
 </style>
 </head>
 <body class="pg-essay">
+<div class="curtain" id="curtain" aria-hidden="true"></div><script>if (window.CL) document.getElementById('curtain').textContent = CL;</script>
 <header class="site"><div class="wrap">
   <a class="name" href="/">Lucas W. Sluiter</a>
   <nav class="main" aria-label="Main"><a href="/writing/" data-k="writing" aria-current="page">Writing</a><a href="/profile/" data-k="about">Profile</a><a href="mailto:lucas@lwsluiter.au">Contact</a></nav>
@@ -281,6 +286,26 @@ document.addEventListener('click', function (e) {
   var done = function (ok) { if (!ok) history.replaceState(null, '', url); t.textContent = ok ? 'Link to paragraph ' + n + ' copied' : 'The link to paragraph ' + n + ' is now in the address bar'; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 1800); };
   try { navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); } catch (err) { done(false); }
 });
+</script>
+<script>
+(function () {
+  var c = document.getElementById('curtain'), d = document.documentElement, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, lifted = false;
+  function lift() { if (lifted) return; lifted = true; c.className = 'curtain held'; d.classList.remove('arriving'); void c.offsetWidth; c.className = 'curtain out'; setTimeout(function () { c.className = 'curtain'; }, 640); }
+  if (d.classList.contains('arriving')) { setTimeout(lift, 1100); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(lift, 160); }); else setTimeout(lift, 160); }
+  function labelFor(a, p) { var t = a.querySelector && a.querySelector('h2, h3'); if (t) return t.textContent; return p === '/' ? 'Lucas William Sluiter' : p.indexOf('/profile') === 0 ? 'Profile' : 'Writing'; }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || still) return;
+    var a = e.target.closest && e.target.closest('a[href]'), u; if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    try { u = new URL(a.href); } catch (x) { return; }
+    if (u.origin !== location.origin || u.pathname.indexOf('/admin') === 0 || (u.pathname === location.pathname && u.search === location.search)) return;
+    e.preventDefault();
+    var label = labelFor(a, u.pathname);
+    try { sessionStorage.setItem('curtain', label); } catch (x) {}
+    c.textContent = label; c.className = 'curtain in';
+    setTimeout(function () { location.href = a.href; }, 520);
+  });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { c.className = 'curtain'; d.classList.remove('arriving'); } });
+})();
 </script>
 </body>
 </html>

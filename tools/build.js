@@ -13,6 +13,9 @@ const headerRaw = '<header class="site">' + between('<header class="site">', '</
 const headerFor = (k, dark) => headerRaw.replace('data-k="' + k + '"', 'data-k="' + k + '" aria-current="page"').replace('<header class="site">', dark ? '<header class="site dark">' : '<header class="site">');
 const header = headerFor('writing');
 const footer = '<footer>' + between('<footer>', '</footer>') + '</footer>';
+const arrive = '<script>' + between('/*<arrive>*/', '/*</arrive>*/') + '</script>';
+const curtain = '<div class="curtain" id="curtain" aria-hidden="true"></div><script>if (window.CL) document.getElementById(\'curtain\').textContent = CL;</script>';
+const nav = '<script>' + between('/*<nav>*/', '/*</nav>*/') + '</script>';
 const icon = (html.match(/<link rel="icon"[^>]*>/) || [''])[0];
 const data = JSON.parse(fs.readFileSync(path.join(root, 'data/essays.json'), 'utf8'));
 const essays = (data.essays || []).filter(e => e && e.title && !e.draft);
@@ -36,6 +39,7 @@ for (const raw of essays) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${arrive}
 <title>${attr(title)} | Lucas William Sluiter</title>
 <meta name="description" content="${attr(desc)}">
 <meta name="author" content="Lucas William Sluiter">
@@ -57,6 +61,7 @@ ${icon}
 <style>${style}</style>
 </head>
 <body class="pg-essay">
+${curtain}
 ${header}
 <main id="view">${fx.essay(e)}</main>
 ${footer}
@@ -70,6 +75,7 @@ document.addEventListener('click', function (e) {
   try { navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); } catch (err) { done(false); }
 });
 </script>
+${nav}
 </body>
 </html>
 `;
@@ -86,6 +92,7 @@ function simplePage(o) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${arrive}
 <title>${attr(o.title)}</title>
 <meta name="description" content="${attr(o.desc)}">
 <meta name="author" content="Lucas William Sluiter">
@@ -105,10 +112,12 @@ ${o.ld ? '<script type="application/ld+json">' + JSON.stringify(o.ld).replace(/<
 <style>${style}</style>
 </head>
 <body class="${o.cls}">
+${curtain}
 ${o.header}
 <main id="view">${o.main}</main>
 ${footer}
-${o.script || ''}</body>
+${o.script || ''}${nav}
+</body>
 </html>
 `;
 }
