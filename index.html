@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://lwsluiter.au/">
 <meta property="og:type" content="profile">
 <meta property="og:title" content="Lucas William Sluiter">
-<meta property="og:description" content="Law clerk and law student in Sydney, working toward the Bar and writing on the direction of Australian law.">
+<meta property="og:description" content="Law Clerk and law student in Sydney, working toward a career at the Bar and writing on the direction of Australian law.">
 <meta property="og:url" content="https://lwsluiter.au/">
 <meta property="og:image" content="https://lwsluiter.au/og.png">
 <meta property="og:image:width" content="1200">
@@ -93,6 +93,13 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
   .else a { border-bottom: 1px solid var(--ox); } .else a:hover { color: var(--ox); }
   .todo { font: 500 13px var(--ui); color: var(--muted); margin-left: 8px; }
 
+  .by { margin: 64px 0 0 126px; padding: 28px 0 0; border-top: 1px solid var(--ink); max-width: 35em; }
+  .by + .end { margin-top: 34px; border-top-color: var(--rule); }
+  .by p { margin: 0; font-size: 19px; color: var(--muted); } .by p strong { color: var(--ink); font-weight: 600; }
+  .by .go { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 20px; font: 500 15px var(--ui); }
+  .by .go a { padding-bottom: 4px; border-bottom: 1px solid var(--rule); transition: color .2s ease, border-color .2s ease; } .by .go a:hover { color: var(--ox); border-bottom-color: var(--ox); }
+  .by .next { display: block; margin-top: 34px; padding: 22px 24px; background: var(--wash); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; transition: color .2s ease; } .by .next:hover { color: var(--ox); }
+  .by .next span { display: block; margin-bottom: 6px; font: 500 13.5px var(--ui); letter-spacing: 0; color: var(--muted); }
   .pro { background: var(--ink); color: var(--paper); padding: 168px 0 96px; }
   .pro .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 72px; align-items: end; }
   .pro h1 { font-weight: 500; font-size: clamp(56px, 9vw, 132px); line-height: .96; letter-spacing: -.03em; margin: 0; }
@@ -251,7 +258,7 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
     header.site .wrap { padding-top: 14px; padding-bottom: 12px; align-items: center; } nav.main { gap: 18px; }
     .lead { padding: 60px 0 56px; } .lead p { font-size: 19px; }
     .entry { grid-template-columns: 1fr; gap: 6px; padding: 28px 0 30px; } .entry .when { padding-top: 0; }
-    .brief, .end { margin-left: 0; }
+    .brief, .end, .by { margin-left: 0; }
     .paras li { grid-template-columns: 1fr; gap: 0; } .paras .n { text-align: left; line-height: 1.6; }
     .name { font-size: 19px; } nav.main { font-size: 14px; }
     .pick { right: 12px; left: 12px; top: 64px; justify-content: flex-end; } .pick span { margin-right: auto; }
@@ -299,6 +306,10 @@ function essay(e) {
   return '<div class="wrap"><article class="essay"><div class="crumb"><a href="/writing/">Writing</a> / ' + esc(e.d) + '</div><h1>' + ital(e.t) + '</h1>' + catchwords(e.c) + '<div class="meta">By Lucas William Sluiter. ' + esc(e.m) + '.</div>' +
     '<div class="brief"><h2>The argument in brief</h2><p>' + ital(e.brief) + '</p></div>' +
     '<ol class="paras">' + e.p.map(function (t, i) { return '<li id="p' + (i + 1) + '"><button class="n" type="button" data-p="' + (i + 1) + '" aria-label="Copy a link to paragraph ' + (i + 1) + '">[' + (i + 1) + ']</button>' + (typeof t === 'string' ? '<p>' + ital(t) + '</p>' : '<div><p>' + ital(t.t) + '</p><ol class="limbs">' + t.l.map(function (x) { return '<li>' + ital(x) + '</li>'; }).join('') + '</ol></div>') + '</li>'; }).join('') + '</ol>' +
+    (function () { var i = ESSAYS.indexOf(e), nx = i > -1 ? ESSAYS[i + 1] : null, u = encodeURIComponent('https://lwsluiter.au/writing/' + e.s + '/');
+      return '<div class="by"><p><strong>Lucas William Sluiter</strong> is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, working toward a career at the Bar.</p>' +
+        '<div class="go"><a href="/profile/">Profile</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=' + u + '" target="_blank" rel="noopener">Share on LinkedIn</a><a href="/writing/">All writing</a></div>' +
+        (nx ? '<a class="next" href="/writing/' + nx.s + '/"><span>Next essay</span>' + ital(nx.t) + '</a>' : '') + '</div>'; })() +
     '<p class="end">' + (e.note ? esc(e.note) + ' ' : '') + 'The views in this essay are my own. They are not legal advice and are not written on behalf of my employer.</p></article></div>';
 }
 function slugOf(t) { return plain(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, ''); }
@@ -314,7 +325,7 @@ function parseBody(b) {
 }
 function norm(e) {
   var words = String(e.body || '').split(/\s+/).filter(Boolean).length;
-  return { s: slugOf(e.title || 'essay'), t: e.title || 'Untitled', d: e.date || '', m: Math.max(1, Math.round(words / 220)) + ' minute read',
+  return { s: slugOf(e.slug || e.title || 'essay'), long: slugOf(e.title || 'essay'), t: e.title || 'Untitled', d: e.date || '', m: Math.max(1, Math.round(words / 220)) + ' minute read',
     c: String(e.catchwords || '').split(/\s+[–—-]\s+/).map(function (x) { return x.trim(); }).filter(Boolean), brief: e.brief || '', note: e.note || '', p: parseBody(e.body) };
 }
 function entry(e, tag) { return '<a class="entry" href="/writing/' + e.s + '/"><div class="when">' + esc(e.d) + '<br>' + esc(e.m) + '</div><div><' + tag + '>' + ital(e.t) + '</' + tag + '>' + catchwords(e.c) + '</div></a>'; }
@@ -348,7 +359,7 @@ function about() {
 /*</pure>*/
 function home() {
   return '<section class="hero"><div class="pic"><i></i></div><div class="shade"></div><div class="wrap"><h1><span class="ln"><span>Lucas William</span></span><span class="ln"><span>Sluiter</span></span></h1>' +
-    '<div class="under"><p>Law clerk and law student in Sydney, working toward the Bar and writing on the direction of Australian law.</p>' +
+    '<div class="under"><p>Law Clerk and law student in Sydney, working toward a career at the Bar and writing on the direction of Australian law.</p>' +
     '<div class="go"><a href="/writing/">Writing</a><a href="/profile/">Profile</a></div></div></div></section>' +
     '<div class="over">' +
     '<section class="say"><div class="wrap"><p class="lit">I have worked as a Law Clerk in Norwest since May 2026, alongside my Bachelor of Laws at Macquarie University. I am working toward a career at the Bar, and my work spans property, estates, and commercial disputes and litigation.</p></div></section>' +

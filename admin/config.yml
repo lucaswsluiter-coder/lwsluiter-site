@@ -32,6 +32,11 @@ collections:
                 name: title
                 widget: string
                 hint: "Put *asterisks* around a case name to set it in italics, e.g. *Kramer v Stone*."
+              - label: Short address
+                name: slug
+                widget: string
+                required: false
+                hint: "Optional. The last part of the essay's web address: lower-case words joined by hyphens, e.g. mcfarlane-v-mcfarlane. Leave empty to use the title. Set it before you share the essay and do not change it afterwards."
               - label: Date shown
                 name: date
                 widget: string
