@@ -35,6 +35,7 @@ for (const raw of essays) {
 <title>${attr(title)} | Lucas William Sluiter</title>
 <meta name="description" content="${attr(desc)}">
 <meta name="author" content="Lucas William Sluiter">
+<meta name="generator" content="lwsluiter.au essay builder">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article">
 <meta property="og:title" content="${attr(title)}">
