@@ -1,7 +1,7 @@
 // Builds the pages search engines can list: one per essay (writing/<slug>/),
 // the Writing list (writing/), the Profile (profile/) and sitemap.xml, from data/essays.json, using the styles and rendering code in index.html.
 // Run by .github/workflows/build.yml whenever an essay is published.
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..'), SITE = 'https://lwsluiter.au';
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('missing ' + a); return html.slice(i + a.length, j); };
@@ -28,10 +28,20 @@ fs.rmSync(path.join(root, 'profile'), { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const urls = [SITE + '/'];
 
-for (const raw of essays) {
-  const e = fx.norm(raw), url = SITE + '/writing/' + e.s + '/', title = fx.plain(e.t), desc = fx.plain(e.brief || title);
+// Link-preview cards, one per essay (needs Python with Pillow; without it the general card is used)
+const cards = path.join(root, 'cards');
+fs.rmSync(cards, { recursive: true, force: true });
+if (ESSAYS.length) {
+  const r = spawnSync('python3', [path.join(__dirname, 'card.py')], { input: JSON.stringify(ESSAYS.map(e => ({ s: e.s, t: e.t, d: e.d, k: (e.c && e.c[0]) || '' }))), encoding: 'utf8' });
+  console.log(r.status === 0 ? r.stdout.trim() : 'cards skipped: ' + String(r.stderr || r.error || '').trim().split('\n').pop());
+}
+const cardFor = s => fs.existsSync(path.join(cards, s + '.png')) ? SITE + '/cards/' + s + '.png' : SITE + '/og.png';
+
+
+for (const e of ESSAYS) {
+  const url = SITE + '/writing/' + e.s + '/', title = fx.plain(e.t), desc = fx.plain(e.brief || title);
   const t = Date.parse(e.d + ' UTC'), iso = isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
-  const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, url: url, mainEntityOfPage: url, image: SITE + '/og.png',
+  const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, url: url, mainEntityOfPage: url, image: cardFor(e.s),
     author: { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/' }, publisher: { '@type': 'Person', name: 'Lucas William Sluiter' } };
   if (iso) ld.datePublished = iso;
   const page = `<!DOCTYPE html>
@@ -49,7 +59,7 @@ ${arrive}
 <meta property="og:title" content="${attr(title)}">
 <meta property="og:description" content="${attr(desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image" content="${cardFor(e.s)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Lucas William Sluiter">
@@ -83,6 +93,11 @@ ${nav}
   fs.writeFileSync(path.join(out, e.s, 'index.html'), page);
   urls.push(url);
   console.log('built', '/writing/' + e.s + '/');
+  // an essay given a short address keeps its long one working
+  if (e.long && e.long !== e.s && !ESSAYS.some(x => x.s === e.long)) {
+    fs.mkdirSync(path.join(out, e.long), { recursive: true });
+    fs.writeFileSync(path.join(out, e.long, 'index.html'), `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${attr(title)}</title><link rel="canonical" href="${url}"><meta http-equiv="refresh" content="0; url=/writing/${e.s}/"><script>location.replace('/writing/${e.s}/' + location.hash)</script></head><body><a href="/writing/${e.s}/">${attr(title)}</a></body></html>\n`);
+  }
 }
 // The Writing list and the Profile as pages of their own
 function simplePage(o) {
