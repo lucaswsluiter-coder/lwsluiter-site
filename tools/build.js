@@ -1,5 +1,5 @@
-// Builds one real page per essay (writing/<slug>/index.html) and sitemap.xml
-// from data/essays.json, using the styles and rendering code in index.html.
+// Builds the pages search engines can list: one per essay (writing/<slug>/),
+// the Writing list (writing/), the Profile (profile/) and sitemap.xml, from data/essays.json, using the styles and rendering code in index.html.
 // Run by .github/workflows/build.yml whenever an essay is published.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), SITE = 'https://lwsluiter.au';
@@ -7,17 +7,21 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i < 0 || j < 0) throw new Error('missing ' + a); return html.slice(i + a.length, j); };
 const style = between('<style>', '</style>');
 const pure = between('/*<pure>*/', '/*</pure>*/');
-const fx = new Function(pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm };')();
-const header = ('<header class="site">' + between('<header class="site">', '</header>') + '</header>')
-  .replace('href="#/"', 'href="/"').replace('href="#/writing" data-k="writing"', 'href="/#/writing" aria-current="page"').replace('href="#/about"', 'href="/#/about"');
+const ESSAYS = [];
+const fx = new Function('ESSAYS', 'HEAD', 'BODY', pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm, writing: writing, about: about };')(ESSAYS, '/headshot.png', '/portrait.png');
+const headerRaw = '<header class="site">' + between('<header class="site">', '</header>') + '</header>';
+const headerFor = (k, dark) => headerRaw.replace('data-k="' + k + '"', 'data-k="' + k + '" aria-current="page"').replace('<header class="site">', dark ? '<header class="site dark">' : '<header class="site">');
+const header = headerFor('writing');
 const footer = '<footer>' + between('<footer>', '</footer>') + '</footer>';
 const icon = (html.match(/<link rel="icon"[^>]*>/) || [''])[0];
 const data = JSON.parse(fs.readFileSync(path.join(root, 'data/essays.json'), 'utf8'));
 const essays = (data.essays || []).filter(e => e && e.title && !e.draft);
+essays.forEach(e => ESSAYS.push(fx.norm(e)));
 const attr = s => fx.esc(s).replace(/\s+/g, ' ').trim();
 
 const out = path.join(root, 'writing');
 fs.rmSync(out, { recursive: true, force: true });
+fs.rmSync(path.join(root, 'profile'), { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const urls = [SITE + '/'];
 
@@ -74,7 +78,55 @@ document.addEventListener('click', function (e) {
   urls.push(url);
   console.log('built', '/writing/' + e.s + '/');
 }
-// /writing/ itself sends visitors to the list of essays
-fs.writeFileSync(path.join(out, 'index.html'), '<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Writing | Lucas William Sluiter</title><meta http-equiv="refresh" content="0; url=/#/writing"><script>location.replace("/#/writing")</script></head><body><a href="/#/writing">Writing</a></body></html>\n');
+// The Writing list and the Profile as pages of their own
+function simplePage(o) {
+  const url = SITE + o.path;
+  return `<!DOCTYPE html>
+<html lang="en-AU" class="wf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${attr(o.title)}</title>
+<meta name="description" content="${attr(o.desc)}">
+<meta name="author" content="Lucas William Sluiter">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="${o.type || 'website'}">
+<meta property="og:title" content="${attr(o.title)}">
+<meta property="og:description" content="${attr(o.desc)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="Lucas William Sluiter">
+<meta name="twitter:card" content="summary_large_image">
+${icon}
+${o.ld ? '<script type="application/ld+json">' + JSON.stringify(o.ld).replace(/</g, '\\u003c') + '</script>\n' : ''}<link rel="preload" href="/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>${style}</style>
+</head>
+<body class="${o.cls}">
+${o.header}
+<main id="view">${o.main}</main>
+${footer}
+${o.script || ''}</body>
+</html>
+`;
+}
+const person = { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/', image: SITE + '/headshot.png', jobTitle: 'Law Clerk', alumniOf: { '@type': 'CollegeOrUniversity', name: 'Macquarie University' }, sameAs: ['https://www.linkedin.com/in/lucaswsluiter/'] };
+fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', cls: 'pg-writing', header: headerFor('writing'), main: fx.writing(),
+  title: 'Writing | Lucas William Sluiter', desc: 'Essays on Australian law by Lucas William Sluiter, including regulation, equity, technology, succession and employment.',
+  ld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Writing', url: SITE + '/writing/', author: person } }));
+fs.mkdirSync(path.join(root, 'profile'), { recursive: true });
+fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/profile/', cls: 'pg-about', type: 'profile', header: headerFor('about', true), main: fx.about(),
+  title: 'Profile | Lucas William Sluiter', desc: 'Lucas William Sluiter is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, working toward a career at the Bar.',
+  ld: { '@context': 'https://schema.org', '@type': 'ProfilePage', url: SITE + '/profile/', mainEntity: person },
+  script: `<script>
+(function () { var h = document.querySelector('header.site');
+  function f() { var d = false; [].forEach.call(document.querySelectorAll('.dk'), function (s) { var q = s.getBoundingClientRect(); if (q.top <= 30 && q.bottom > 30) d = true; }); h.classList.toggle('dark', d); }
+  f(); window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f); })();
+</script>
+` }));
+urls.splice(1, 0, SITE + '/writing/', SITE + '/profile/');
+console.log('built /writing/ and /profile/');
 fs.writeFileSync(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n');
 console.log('sitemap:', urls.length, 'addresses');
