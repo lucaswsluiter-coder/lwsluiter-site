@@ -271,7 +271,7 @@
     .rec .rows > div { grid-template-columns: 1fr; gap: 2px; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .toast { transition: none; } .hero h1 .ln > span, .hero .under { animation: none; } .hero .pic i { transition: none; } .lit span, .works .entry { transition: none; } }
-  @page { margin: 20mm 22mm; }
+  @page { margin: 20mm 22mm; @top-left { content: ""; } @top-right { content: ""; } @bottom-left { content: ""; } @bottom-right { content: ""; } }
   @media print {
     html, body { background: #fff !important; color: #000; font-size: 11.5pt; }
     header.site, footer, .curtain, .toast, .crumb, .by, .skip, nav { display: none !important; }
