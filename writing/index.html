@@ -93,6 +93,7 @@
   .by .go a { padding-bottom: 4px; border-bottom: 1px solid var(--rule); transition: color .2s ease, border-color .2s ease; } .by .go a:hover { color: var(--ox); border-bottom-color: var(--ox); }
   .by .next { display: block; margin-top: 34px; padding: 22px 24px; background: var(--wash); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; transition: color .2s ease; } .by .next:hover { color: var(--ox); }
   .by .next span { display: block; margin-bottom: 6px; font: 500 13.5px var(--ui); letter-spacing: 0; color: var(--muted); }
+  .src { display: none; }
   .pro { background: var(--ink); color: var(--paper); padding: 168px 0 96px; }
   .pro .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 72px; align-items: end; }
   .pro h1 { font-weight: 500; font-size: clamp(56px, 9vw, 132px); line-height: .96; letter-spacing: -.03em; margin: 0; }
@@ -269,6 +270,29 @@
     .rec .rows > div { grid-template-columns: 1fr; gap: 2px; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .toast { transition: none; } .hero h1 .ln > span, .hero .under { animation: none; } .hero .pic i { transition: none; } .lit span, .works .entry { transition: none; } }
+  @page { margin: 20mm 22mm; }
+  @media print {
+    html, body { background: #fff !important; color: #000; font-size: 11.5pt; }
+    header.site, footer, .curtain, .toast, .crumb, .by, .skip, nav { display: none !important; }
+    main { opacity: 1 !important; }
+    .wrap { max-width: none; padding: 0; }
+    .essay, article.essay { padding: 0 !important; }
+    .essay h1 { font-size: 22pt; line-height: 1.12; margin: 0; max-width: none; color: #000; break-after: avoid; }
+    .essay .catch { font-size: 10.5pt; margin-top: 10pt; max-width: none; }
+    .meta { font-size: 9.5pt; margin-top: 8pt; color: #333; }
+    .brief { margin: 18pt 0 0; max-width: none; padding: 8pt 0 8pt 12pt; background: none; border-left: 2pt solid #000; break-inside: avoid; }
+    .brief * { color: #000 !important; }
+    .paras { margin-top: 16pt; }
+    .paras li { grid-template-columns: 30pt minmax(0, 1fr); gap: 10pt; }
+    .paras li + li { margin-top: .85em; }
+    .paras p { orphans: 3; widows: 3; }
+    .paras .n { font-size: 9.5pt; line-height: 1.75; color: #000; text-align: left; }
+    .paras li.hit p, .paras li:target p { background: none; box-shadow: none; }
+    .limbs li { break-inside: avoid; }
+    .end { margin: 20pt 0 0; max-width: none; padding-top: 8pt; border-top: .75pt solid #000; font-size: 9.5pt; color: #333; }
+    .src { display: block; margin: 6pt 0 0; font-size: 9.5pt; color: #333; }
+    a { color: inherit; text-decoration: none; }
+  }
 </style>
 </head>
 <body class="pg-writing">
