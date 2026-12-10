@@ -10,7 +10,13 @@
 <meta property="og:title" content="Lucas William Sluiter">
 <meta property="og:description" content="Law clerk and law student in Sydney, working toward the Bar and writing on the direction of Australian law.">
 <meta property="og:url" content="https://lwsluiter.au/">
-<meta property="og:image" content="https://lwsluiter.au/headshot.png">
+<meta property="og:image" content="https://lwsluiter.au/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lucas William Sluiter, law clerk and law student in Sydney">
+<meta property="og:site_name" content="Lucas William Sluiter">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lwsluiter.au/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23151f2e'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-size='24' fill='%23f3f4f1'%3ELS%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Lucas William Sluiter","url":"https://lwsluiter.au/","image":"https://lwsluiter.au/headshot.png","jobTitle":"Law Clerk","alumniOf":{"@type":"CollegeOrUniversity","name":"Macquarie University"},"address":{"@type":"PostalAddress","addressLocality":"Sydney","addressRegion":"NSW","addressCountry":"AU"},"sameAs":["https://www.linkedin.com/in/lucaswsluiter/"]}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/newsreader@5/400.css">
@@ -77,6 +83,18 @@
   .else a { border-bottom: 1px solid var(--ox); } .else a:hover { color: var(--ox); }
   .todo { font: 500 13px var(--ui); color: var(--muted); margin-left: 8px; }
 
+  .pro { background: var(--ink); color: var(--paper); padding: 168px 0 96px; }
+  .pro .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 72px; align-items: end; }
+  .pro h1 { font-weight: 500; font-size: clamp(56px, 9vw, 132px); line-height: .96; letter-spacing: -.03em; margin: 0; }
+  .pro .pl { margin: 30px 0 0; max-width: 21em; font-size: clamp(23px, 2.3vw, 30px); line-height: 1.32; letter-spacing: -.008em; color: #e3e7ea; text-wrap: pretty; }
+  .pro .go { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 38px; font: 500 16px var(--ui); }
+  .pro .go a { padding-bottom: 5px; border-bottom: 1px solid rgba(243,244,241,.6); transition: border-color .25s ease; } .pro .go a:hover { color: #fff; border-bottom-color: #fff; }
+  .pro a:focus-visible { outline-color: var(--paper); }
+  .pro figure { margin: 0; } .pro img { display: block; width: 100%; height: auto; }
+  .prose { max-width: 33em; font-size: 20.5px; } .prose p { margin: 0 0 1.05em; text-wrap: pretty; } .prose p:last-of-type { margin-bottom: 0; }
+  .rec .rows > div { grid-template-columns: 130px minmax(0, 1fr); gap: 28px; } .rec .rows dd { max-width: 34em; text-wrap: pretty; }
+  body.pg-about footer { margin-top: 56px; }
+  body.pg-about header.site { position: fixed; left: 0; right: 0; }
   header.site { position: sticky; top: 0; z-index: 20; background: rgba(243,244,241,.84); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); border-bottom: 1px solid var(--rule); transition: background .45s ease, color .45s ease, border-color .45s ease; }
   header.site .wrap { padding-top: 17px; padding-bottom: 15px; }
   .name { font-size: 21px; }
@@ -85,7 +103,7 @@
   body.pg-home header.site:not(.solid) nav.main a:hover { color: #fff; border-bottom-color: var(--paper); }
   body.pg-home header.site:not(.solid) a:focus-visible, .hero a:focus-visible, .areas a:focus-visible, .contact a:focus-visible { outline-color: var(--paper); }
   header.site.dark { background: rgba(21,31,46,.72); color: var(--paper); border-bottom-color: rgba(243,244,241,.14); }
-  header.site.dark nav.main a:hover { color: #fff; border-bottom-color: var(--paper); }
+  header.site.dark nav.main a:hover, header.site.dark nav.main a[aria-current=page] { color: #fff; border-bottom-color: var(--paper); }
   header.site.dark a:focus-visible { outline-color: var(--paper); }
   ::selection { background: var(--ox); color: #fff; }
   h1, h2, h3, .lit, .reach { text-wrap: balance; }
@@ -148,7 +166,7 @@
 
   .grow { --p: 0; height: 135vh; background: var(--ink); }
   .grow .frame { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; place-items: center; clip-path: inset(calc((1 - var(--p)) * 10vh) calc((1 - var(--p)) * 8vw)); will-change: clip-path; color: var(--paper); }
-  .grow .frame i { position: absolute; inset: 0; background: var(--ink) url("https://images.unsplash.com/photo-1561535897-2b252fa63259?fm=png&w=2000&auto=format&fit=crop") center / cover no-repeat; transform: scale(calc(1.22 - var(--p) * .22)); will-change: transform; }
+  .grow .frame i { position: absolute; inset: 0; background: var(--ink) url("https://images.unsplash.com/photo-1561535897-2b252fa63259?fm=webp&q=78&w=2000&fit=crop") center / cover no-repeat; transform: scale(calc(1.22 - var(--p) * .22)); will-change: transform; }
   .grow .frame::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(21,31,46,.72); }
   .grow p { position: relative; z-index: 2; margin: 0; padding: 0 32px; max-width: 13em; text-align: center; font-size: clamp(34px, 5.6vw, 84px); line-height: 1.04; font-weight: 500; letter-spacing: -.026em; text-wrap: balance; }
 
@@ -162,7 +180,7 @@
   .works .entry h3 { font-weight: 500; font-size: clamp(27px, 3.3vw, 46px); line-height: 1.08; letter-spacing: -.016em; margin: 0; max-width: 19em; transition: color .3s ease; }
   .works .entry:hover h3 { color: var(--ox); }
 
-  .contact { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; background: var(--ink) url("https://images.unsplash.com/photo-1779265376146-169d614a7379?fm=png&w=2000&auto=format&fit=crop") center 60% / cover no-repeat; color: var(--paper); }
+  .contact { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-end; background: var(--ink) url("https://images.unsplash.com/photo-1779265376146-169d614a7379?fm=webp&q=78&w=2000&fit=crop") center 60% / cover no-repeat; color: var(--paper); }
   .contact::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21,31,46,.55) 0%, rgba(21,31,46,.72) 45%, rgba(21,31,46,.96) 100%); }
   .contact .wrap { position: relative; width: 100%; padding-top: 140px; padding-bottom: 84px; }
   .contact h2 { font: 500 16px var(--ui); color: #c3cad2; margin: 0 0 26px; }
@@ -224,7 +242,9 @@
     .band { padding: 56px 0; } .band > .wrap { grid-template-columns: 1fr; gap: 26px; } .band h2 { font-size: 28px; }
     .rows > div { grid-template-columns: 1fr; gap: 6px; padding: 20px 0 22px; } .rows dt { font-size: 23px; } .rows.cv dt { line-height: 1.5; }
     .band .entry { grid-template-columns: 1fr; gap: 6px; } .pagehead { padding: 52px 0 32px; }
-    .about { grid-template-columns: 1fr; gap: 34px; padding-top: 52px; } .about img { max-width: 260px; }
+    .grow .frame i { background-image: url("https://images.unsplash.com/photo-1561535897-2b252fa63259?fm=webp&q=78&w=1000&fit=crop"); } .contact { background-image: url("https://images.unsplash.com/photo-1779265376146-169d614a7379?fm=webp&q=78&w=1000&fit=crop"); }
+    .pro .wrap { grid-template-columns: 1fr; gap: 40px; } .pro { padding: 118px 0 56px; } .pro figure { max-width: 300px; } .pro .pl { font-size: 23px; }
+    .rec .rows > div { grid-template-columns: 1fr; gap: 2px; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .toast { transition: none; } .hero h1 .ln > span, .hero .under { animation: none; } .hero .pic i { transition: none; } .lit span, .works .entry { transition: none; } }
 </style>
@@ -232,7 +252,7 @@
 <body>
 <header class="site"><div class="wrap">
   <a class="name" href="#/">Lucas W. Sluiter</a>
-  <nav class="main" aria-label="Main"><a href="#/writing" data-k="writing">Writing</a><a href="#/about" data-k="about">About</a><a href="mailto:lucas@lwsluiter.au">Contact</a></nav>
+  <nav class="main" aria-label="Main"><a href="#/writing" data-k="writing">Writing</a><a href="#/about" data-k="about">Profile</a><a href="mailto:lucas@lwsluiter.au">Contact</a></nav>
 </div></header>
 <main id="view"></main>
 <footer><div class="wrap">
@@ -260,8 +280,7 @@ function home() {
     '<div><dt>2026 to now</dt><dd><strong>Law Clerk, Norwest</strong>Legal research, drafting and the preparation of court documents across a firm’s property, commercial and family law practices.</dd></div>' +
     '<div><dt>2025 to now</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Admitted in 2025 and entering third year in 2027. Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts. Units in economics, finance and accounting, which inform my work on commercial disputes.</dd></div>' +
     '<div><dt>2026</dt><dd><strong>Upskill, IP Australia</strong>Intellectual property. Issued July 2026.</dd></div>' +
-    '<div><dt>2024</dt><dd><strong>Higher School Certificate</strong>Ranked in the top 16 per cent of the state, with an examination mark of 91 in Legal Studies.</dd></div>' +
-    '</dl><a class="more" href="#/about">Full profile</a></div><figure class="port"><img src="' + BODY + '" alt="Lucas William Sluiter" width="1100" height="1466"></figure></div></section>' +
+    '</dl><a class="more" href="#/about">Full profile</a></div><figure class="port"><img src="' + BODY + '" srcset="portrait-1100.png 1100w, portrait.png 1512w" sizes="(max-width: 820px) 100vw, 830px" alt="Lucas William Sluiter" width="1512" height="2016" loading="lazy" decoding="async"></figure></div></section>' +
     '<section class="band exp"><div class="wrap"><h2>Selected experience</h2><dl class="rows">' +
     '<div><dt>Courts and tribunals</dt><dd>Assisted on matters in the Supreme Court of New South Wales, the Federal Court of Australia, the Local Court and NCAT.</dd></div>' +
     '<div><dt>Drafting</dt><dd>First drafts of statements of claim, briefs to counsel, writs, deeds of settlement, lease variations and notices of breach, for review by the firm’s solicitors.</dd></div>' +
@@ -294,21 +313,35 @@ function essay(e) {
     '<p class="end">' + (e.note ? esc(e.note) + ' ' : '') + 'The views in this essay are my own. They are not legal advice and are not written on behalf of my employer.</p></article></div>';
 }
 function about() {
-  return '<div class="wrap"><section class="about"><img src="' + HEAD + '" alt="Lucas Sluiter" width="1000" height="1000"><div><h1>About</h1>' +
-    '<p>I am a law clerk at a firm in Norwest and a Bachelor of Laws student at Macquarie University, entering my third year in 2027 with a Distinction average. I intend to practise at the Bar.</p>' +
-    '<p>My work is mainly in disputes: contested estates, leasing and property disputes, and debt recovery. My degree also includes units in economics, finance and accounting, and I hold a certificate from IP Australia’s Upskill course.</p>' +
+  return '<section class="pro dk"><div class="wrap"><div><h1>Profile</h1>' +
+    '<p class="pl">I am a law clerk in Norwest and a Bachelor of Laws student at Macquarie University. I intend to practise at the Bar.</p>' +
+    '<div class="go"><a href="#/writing">Writing</a><a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a><a href="mailto:lucas@lwsluiter.au">Email</a></div></div>' +
+    '<figure><img src="' + HEAD + '" alt="Lucas William Sluiter" width="1000" height="1000"></figure></div></section>' +
+    '<section class="band"><div class="wrap"><h2>In brief</h2><div class="prose">' +
+    '<p>I work as a law clerk at a firm in Norwest while I study law at Macquarie University. I enter my third year in 2027 with a Distinction average.</p>' +
+    '<p>My work is mainly in disputes: contested estates, leasing and property disputes, and debt recovery. I draft court documents, prepare briefs to counsel and deal with clients daily, under the supervision of the firm’s solicitors.</p>' +
+    '<p>My degree also includes units in economics, finance and accounting, which inform my work on commercial disputes.</p></div></div></section>' +
+    '<section class="band rec"><div class="wrap"><h2>Record</h2><dl class="rows cv">' +
+    '<div><dt>2026 to now</dt><dd><strong>Law Clerk, Norwest</strong>Legal research, drafting and the preparation of court documents across a firm’s property, commercial and family law practices. Matters in the Supreme Court of New South Wales, the Federal Court of Australia, the Local Court and NCAT.</dd></div>' +
+    '<div><dt>2025 to now</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts.</dd></div>' +
+    '<div><dt>2026</dt><dd><strong>Self-represented litigant</strong>Ran my own proceedings in the Federal Circuit and Family Court of Australia from filing to judgment, and obtained default judgment.</dd></div>' +
+    '<div><dt>2026</dt><dd><strong>Upskill, IP Australia</strong>Certificate in intellectual property. Issued July 2026.</dd></div>' +
+    '</dl></div></section>' +
+    '<section class="band"><div class="wrap"><h2>Writing</h2><div class="prose">' +
     '<p>This site holds my own writing on where Australian law is heading. Each essay takes a position and argues it. Nothing here is written on my employer’s behalf.</p>' +
-    '<div class="else"><h2>Elsewhere</h2><ul><li><a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a></li><li><a href="mailto:lucas@lwsluiter.au">Email me</a></li></ul></div></div></section></div>';
+    '<a class="more" href="#/writing">Read the essays</a></div></div></section>' +
+    '<section class="band last"><div class="wrap"><h2>Contact</h2><div><p class="reach"><a href="mailto:lucas@lwsluiter.au">lucas@lwsluiter.au</a></p>' +
+    '<p class="aside">I welcome correspondence on anything I have written. I am not able to give legal advice.</p></div></div></section>';
 }
 var HEROES = [["1654570587365-85eb426ed222", "center 55%", "Martin Place at dusk"]], heroAt = 0;
-function heroUrl(i) { return "https://images.unsplash.com/photo-" + HEROES[i][0] + "?fm=png&w=2200&auto=format&fit=crop"; }
+function heroUrl(i) { var w = Math.min(2400, Math.ceil(window.innerWidth * Math.min(window.devicePixelRatio || 1, 2) / 400) * 400); return "https://images.unsplash.com/photo-" + HEROES[i][0] + "?fm=webp&q=80&w=" + w + "&fit=crop"; }
 var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, tick = 0;
 function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 function scrub() {
   tick = 0;
   var vh = window.innerHeight, y = window.scrollY, head = document.querySelector('header.site'), el, r, i;
   head.classList.toggle('solid', y > vh - 64);
-  var dark = false; if (document.body.classList.contains('pg-home') && y > vh - 64) [].forEach.call(document.querySelectorAll('.bg, .areas, .grow, .contact, footer'), function (d) { var q = d.getBoundingClientRect(); if (q.top <= 30 && q.bottom > 30) dark = true; });
+  var dark = false, home = document.body.classList.contains('pg-home'); if (!home || y > vh - 64) [].forEach.call(document.querySelectorAll(home ? '.bg, .areas, .grow, .contact, footer' : '.dk'), function (d) { var q = d.getBoundingClientRect(); if (q.top <= 30 && q.bottom > 30) dark = true; });
   head.classList.toggle('dark', dark);
   if (!document.body.classList.contains('pg-home')) return;
   if ((el = document.querySelector('.hero'))) el.style.setProperty('--p', still ? 0 : clamp(y / vh).toFixed(4));
@@ -338,14 +371,14 @@ function route() {
   var h = location.hash, m, v = document.getElementById('view'), k = 'home', para = null;
   if ((m = h.match(/^#\/essay\/([\w-]+)(?:\/p(\d+))?$/))) { var e = ESSAYS.filter(function (x) { return x.s === m[1]; })[0]; if (e) { v.innerHTML = essay(e); k = 'essay'; para = m[2]; document.title = plain(e.t) + ' | Lucas William Sluiter'; } }
   else if (h === '#/writing') { v.innerHTML = writing(); k = 'writing'; document.title = 'Writing | Lucas Sluiter'; }
-  else if (h === '#/about') { v.innerHTML = about(); k = 'about'; document.title = 'About | Lucas Sluiter'; }
+  else if (h === '#/about') { v.innerHTML = about(); k = 'about'; document.title = 'Profile | Lucas William Sluiter'; }
   if (k === 'home') { v.innerHTML = home(); document.title = 'Lucas William Sluiter | Law student and law clerk, Sydney'; }
   document.body.className = 'pg-' + k; if (k === 'home') dress(); else scrub();
   [].forEach.call(document.querySelectorAll('nav.main a[data-k]'), function (a) { var on = a.getAttribute('data-k') === k || (k === 'essay' && a.getAttribute('data-k') === 'writing'); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (para) { var li = document.getElementById('p' + para); if (li) { li.classList.add('hit'); li.scrollIntoView({ block: 'center' }); } } else window.scrollTo({ top: 0, behavior: 'instant' });
 }
 var shown = location.hash;
-function label(h) { var m = h.match(/^#\/essay\/([\w-]+)/), e; if (m) { e = ESSAYS.filter(function (x) { return x.s === m[1]; })[0]; return e ? plain(e.t) : 'Writing'; } return h === '#/writing' ? 'Writing' : h === '#/about' ? 'About' : 'Lucas William Sluiter'; }
+function label(h) { var m = h.match(/^#\/essay\/([\w-]+)/), e; if (m) { e = ESSAYS.filter(function (x) { return x.s === m[1]; })[0]; return e ? plain(e.t) : 'Writing'; } return h === '#/writing' ? 'Writing' : h === '#/about' ? 'Profile' : 'Lucas William Sluiter'; }
 function page(h) { return h.replace(/\/p\d+$/, ''); }
 window.addEventListener('hashchange', function () {
   var c = document.getElementById('curtain'), still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, same = page(location.hash) === page(shown);
