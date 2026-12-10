@@ -125,7 +125,8 @@
   .bg .txt { position: relative; z-index: 1; padding: 120px 0 100px; }
   .bg .rows > div { grid-template-columns: 1fr; gap: 0; padding: 20px 0 24px; } .bg .rows.cv dt { line-height: 1.9; } .bg .rows dd { max-width: none; text-wrap: pretty; } .bg .rows dd strong { text-wrap: balance; }
   .port { --p: 0; position: absolute; top: 0; bottom: 0; left: 52%; right: 0; margin: 0; display: flex; justify-content: center; opacity: calc(.35 + var(--p) * .65); will-change: opacity; pointer-events: none; }
-  .port img { display: block; height: 100%; width: auto; max-width: none; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30%, #000 86%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 30%, #000 86%, transparent 100%); }
+  .port img { display: block; height: 100%; width: auto; max-width: none; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10%); mask-image: linear-gradient(to right, transparent 0, #000 10%); }
+  @media (min-width: 1740px) { .port { justify-content: flex-end; } }
   .bg h2 { font-weight: 500; font-size: clamp(34px, 4vw, 56px); line-height: 1.04; letter-spacing: -.02em; margin: 0 0 34px; }
   .bg .rows { border-top-color: rgba(243,244,241,.55); }
   .bg .rows > div { border-bottom-color: rgba(243,244,241,.2); }
