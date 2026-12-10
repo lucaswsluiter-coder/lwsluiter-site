@@ -100,7 +100,6 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
   .by .go a { padding-bottom: 4px; border-bottom: 1px solid var(--rule); transition: color .2s ease, border-color .2s ease; } .by .go a:hover { color: var(--ox); border-bottom-color: var(--ox); }
   .by .next { display: block; margin-top: 34px; padding: 22px 24px; background: var(--wash); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; transition: color .2s ease; } .by .next:hover { color: var(--ox); }
   .by .next span { display: block; margin-bottom: 6px; font: 500 13.5px var(--ui); letter-spacing: 0; color: var(--muted); }
-  .src { display: none; }
   .pro { background: var(--ink); color: var(--paper); padding: 168px 0 96px; }
   .pro .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 72px; align-items: end; }
   .pro h1 { font-weight: 500; font-size: clamp(56px, 9vw, 132px); line-height: .96; letter-spacing: -.03em; margin: 0; }
@@ -297,8 +296,6 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
     .paras li.hit p, .paras li:target p { background: none; box-shadow: none; }
     .limbs li { break-inside: avoid; }
     .end { margin: 20pt 0 0; max-width: none; padding-top: 8pt; border-top: .75pt solid #000; font-size: 9.5pt; color: #333; }
-    .src { display: block; margin: 20pt 0 0; padding-top: 8pt; border-top: .75pt solid #000; font-size: 9.5pt; color: #333; }
-    .end + .src { margin-top: 6pt; padding-top: 0; border-top: 0; }
     a { color: inherit; text-decoration: none; }
   }
 </style>
@@ -335,7 +332,7 @@ function essay(e) {
       return '<div class="by"><p><strong>Lucas W. Sluiter</strong> is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, working toward a career at the Bar.</p>' +
         '<div class="go"><a href="/profile/">Profile</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=' + u + '" target="_blank" rel="noopener">Share on LinkedIn</a><a href="/writing/">All writing</a><a href="#print" onclick="window.print(); return false;">Print</a></div>' +
         (nx ? '<a class="next" href="/writing/' + nx.s + '/"><span>Next essay</span>' + ital(nx.t) + '</a>' : '') + '</div>'; })() +
-    (e.note ? '<p class="end">' + esc(e.note) + '</p>' : '') + '<p class="src">Lucas W. Sluiter. Published at lwsluiter.au/writing/' + e.s + '/</p></article></div>';
+    (e.note ? '<p class="end">' + esc(e.note) + '</p>' : '') + '</article></div>';
 }
 function slugOf(t) { return plain(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, ''); }
 function parseBody(b) {
