@@ -19,11 +19,19 @@
 <meta name="twitter:image" content="https://lwsluiter.au/og.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23151f2e'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-size='24' fill='%23f3f4f1'%3ELS%3C/text%3E%3C/svg%3E">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Lucas William Sluiter","url":"https://lwsluiter.au/","image":"https://lwsluiter.au/headshot.png","jobTitle":"Law Clerk","alumniOf":{"@type":"CollegeOrUniversity","name":"Macquarie University"},"address":{"@type":"PostalAddress","addressLocality":"Sydney","addressRegion":"NSW","addressCountry":"AU"},"sameAs":["https://www.linkedin.com/in/lucaswsluiter/"]}</script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/newsreader@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/newsreader@5/400-italic.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/newsreader@5/500.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/newsreader@5/600.css">
+<link rel="preload" href="fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
+<script>
+var HW = Math.min(2400, Math.ceil(window.innerWidth * Math.min(window.devicePixelRatio || 1, 2) / 400) * 400);
+if (!location.hash || location.hash === '#/') (new Image()).src = 'https://images.unsplash.com/photo-1654570587365-85eb426ed222?fm=webp&q=80&w=' + HW + '&fit=crop';
+</script>
 <style>
+  @font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/newsreader-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Newsreader'; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/newsreader-latin-400-italic.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/newsreader-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Newsreader'; font-style: italic; font-weight: 500; font-display: swap; src: url(fonts/newsreader-latin-500-italic.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/newsreader-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
   :root { --paper: #f3f4f1; --ink: #151f2e; --ox: #7b2233; --muted: #566070; --rule: #cfd3cd; --wash: #e9ebe6; --serif: "Newsreader", Georgia, "Times New Roman", serif; --ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -108,6 +116,15 @@
   ::selection { background: var(--ox); color: #fff; }
   h1, h2, h3, .lit, .reach { text-wrap: balance; }
 
+  body.boot footer { visibility: hidden; }
+  body.boot.pg-home, body.boot.pg-about { background: var(--ink); }
+  body.boot.pg-about header.site { background: transparent; color: var(--paper); border-bottom-color: transparent; }
+  main { transition: opacity .3s ease; }
+  html:not(.wf) body:not(.pg-home) main { opacity: 0; }
+  html:not(.wf) body.pg-about { background: var(--ink); }
+  html:not(.wf) .hero h1 .ln > span, html:not(.wf) .hero .under { animation-play-state: paused; }
+  html:not(.wf) header.site .name { opacity: 0; } header.site .name { transition: opacity .3s ease; }
+  .port img { opacity: 0; transition: opacity .7s ease; } .port img.in { opacity: 1; }
   .hero { --p: 0; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: flex-end; background: var(--ink); color: var(--paper); }
   .hero .pic { position: absolute; inset: 0; transform: scale(calc(1 + var(--p) * .14)); will-change: transform; }
   .hero .pic i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transform: scale(1.1); transition: opacity .45s ease, transform 0s .45s; }
@@ -250,6 +267,9 @@
 </style>
 </head>
 <body>
+<script>(function () { var d = document.documentElement, done = function () { d.className += ' wf'; }, t = setTimeout(done, 1500);
+  try { Promise.all([document.fonts.load('500 1em Newsreader'), document.fonts.load('400 1em Newsreader')]).then(function () { clearTimeout(t); done(); }, function () {}); } catch (e) {} })();
+document.body.className = 'boot pg-' + (location.hash === '#/writing' ? 'writing' : location.hash === '#/about' ? 'about' : /^#\/essay\//.test(location.hash) ? 'essay' : 'home');</script>
 <header class="site"><div class="wrap">
   <a class="name" href="#/">Lucas W. Sluiter</a>
   <nav class="main" aria-label="Main"><a href="#/writing" data-k="writing">Writing</a><a href="#/about" data-k="about">Profile</a><a href="mailto:lucas@lwsluiter.au">Contact</a></nav>
@@ -275,12 +295,12 @@ function home() {
     '<div class="under"><p>Law clerk and law student in Sydney, working toward the Bar and writing on the direction of Australian law.</p>' +
     '<div class="go"><a href="#/writing">Writing</a><a href="#/about">Profile</a></div></div></div></section>' +
     '<div class="over">' +
-    '<section class="say"><div class="wrap"><p class="lit">I have worked as a Law Clerk in Norwest since May 2026, and was admitted as a Bachelor of Laws student at Macquarie University. I am working toward a career at the Bar – and my work exists across the realms of property, estates, and commercial disputes and litigation.</p></div></section>' +
+    '<section class="say"><div class="wrap"><p class="lit">I have worked as a Law Clerk in Norwest since May 2026, alongside my Bachelor of Laws at Macquarie University. I am working toward a career at the Bar, and my work spans property, estates, and commercial disputes and litigation.</p></div></section>' +
     '<section class="bg"><div class="wrap"><div class="txt"><h2>Background</h2><dl class="rows cv">' +
     '<div><dt>2026 to present</dt><dd><strong>Law Clerk, Norwest</strong>I undertake legal research, drafting and the preparation of court documents across the firm’s property, commercial and family law practices.</dd></div>' +
-    '<div><dt>2025 to present</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Admitted in Session 1 of 2025, with a graduation year of 2029. Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts. I have pursued units in economics, finance and accounting, which inform my work on commercial disputes, as well as international relations and politics, which have contributed to my negotiation and communication skills.</dd></div>' +
+    '<div><dt>2025 to present</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Commenced in Session 1, 2025, and due to graduate in 2029. Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts. I have also pursued units in economics, finance and accounting, which inform my work on commercial disputes, and in international relations and politics, which have strengthened my negotiation and communication skills.</dd></div>' +
     '<div><dt>2026</dt><dd><strong>Upskill, IP Australia</strong>Certificate in intellectual property, issued July 2026.</dd></div>' +
-    '</dl><a class="more" href="#/about">Full profile</a></div><figure class="port"><img src="' + BODY + '" srcset="portrait-1100.png 1100w, portrait.png 1512w" sizes="(max-width: 820px) 100vw, 830px" alt="Lucas William Sluiter" width="1512" height="2016" loading="lazy" decoding="async"></figure></div></section>' +
+    '</dl><a class="more" href="#/about">Full profile</a></div><figure class="port"><img src="' + BODY + '" srcset="portrait-1100.png 1100w, portrait.png 1512w" sizes="(max-width: 820px) 100vw, 830px" alt="Lucas William Sluiter" width="1512" height="2016" loading="lazy" decoding="async" onload="this.classList.add(\'in\')"></figure></div></section>' +
     '<section class="band exp"><div class="wrap"><h2>Selected experience</h2><dl class="rows">' +
     '<div><dt>Courts and tribunals</dt><dd>I have assisted on matters in the Supreme Court of New South Wales, the District Court, the Federal Court of Australia, the Local Court and NCAT.</dd></div>' +
     '<div><dt>Drafting</dt><dd>I have prepared first drafts of statements of claim, briefs to counsel, writs, deeds of settlement, lease variations and notices of breach, for review by the firm’s solicitors.</dd></div>' +
@@ -296,14 +316,16 @@ function home() {
     '<div class="area"><h3>Equity</h3><p>Proprietary estoppel in particular, and the main subject of my writing.</p></div>' +
     '<p class="aside">This experience was gained as a Law Clerk, working under the supervision of the firm’s solicitors.</p></div></section>' +
     '<section class="grow"><div class="frame"><i></i><p>I write on how the law is changing, and where it ought to go next.</p></div></section>' +
-    '<section class="works"><div class="wrap"><h2>Recent writing</h2><div class="list">' + (ESSAYS.length ? ESSAYS.slice(0, 3).map(function (e) { return entry(e, 'h3'); }).join('') : SOON) + '</div>' + (ESSAYS.length ? '<a class="more" href="#/writing">All writing</a>' : '') + '</div></section>' +
+    '<section class="works"><div class="wrap">' + works() + '</div></section>' +
     '<section class="contact"><div class="wrap"><h2>Get in touch</h2><p class="reach"><a href="mailto:lucas@lwsluiter.au">lucas@lwsluiter.au</a></p>' +
     '<div class="foot"><p class="aside">I welcome correspondence on anything I have written, whether or not you agree with it. I am not able to give legal advice.</p><div class="go"><a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a></div></div></div></section>' +
     '</div>';
 }
+var LOADED = false;
+function works() { return '<h2>Recent writing</h2><div class="list">' + (ESSAYS.length ? ESSAYS.slice(0, 3).map(function (e) { return entry(e, 'h3'); }).join('') : LOADED ? SOON : '') + '</div>' + (ESSAYS.length ? '<a class="more" href="#/writing">All writing</a>' : ''); }
 var SOON = '<div class="entry soon"><div class="when">In preparation</div><div><h3>The first essay is being written.</h3><div class="catch">It will appear here when it is published.</div></div></div>';
 function writing() {
-  return '<div class="wrap"><section class="pagehead"><h1>Writing</h1><p>All articles pertain to Australian law. Some explore nuanced and emerging areas of the law, including regulation, equity, technology, succession and employment.</p></section>' +
+  return '<div class="wrap"><section class="pagehead"><h1>Writing</h1><p>Every article here concerns Australian law. Some explore emerging and unsettled areas, including regulation, equity, technology, succession and employment.</p></section>' +
     '<section class="list" aria-label="Essays">' + (ESSAYS.length ? ESSAYS.map(function (e) { return entry(e, 'h2'); }).join('') : SOON) + '</section></div>';
 }
 function essay(e) {
@@ -318,23 +340,23 @@ function about() {
     '<div class="go"><a href="#/writing">Writing</a><a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a><a href="mailto:lucas@lwsluiter.au">Email</a></div></div>' +
     '<figure><img src="' + HEAD + '" alt="Lucas William Sluiter" width="1000" height="1000"></figure></div></section>' +
     '<section class="band"><div class="wrap"><h2>In brief</h2><div class="prose">' +
-    '<p>I have worked as a Law Clerk at a firm in Norwest since May 2026, alongside my studies as a Bachelor of Laws student at Macquarie University. I was admitted in Session 1 of 2025, with a graduation year of 2029, and I hold a Distinction average.</p>' +
-    '<p>My work exists across the realms of property, estates, and commercial disputes and litigation. I draft court documents, prepare briefs to counsel and correspond with clients daily, under the supervision of the firm’s solicitors.</p>' +
-    '<p>I have pursued units in economics, finance and accounting, which inform my work on commercial disputes, as well as international relations and politics, which have contributed to my negotiation and communication skills.</p></div></div></section>' +
+    '<p>I have worked as a Law Clerk at a firm in Norwest since May 2026, alongside my Bachelor of Laws at Macquarie University. I commenced the degree in Session 1, 2025, hold a Distinction average and am due to graduate in 2029.</p>' +
+    '<p>My work spans property, estates, and commercial disputes and litigation. I draft court documents, prepare briefs to counsel and correspond with clients daily, under the supervision of the firm’s solicitors.</p>' +
+    '<p>I have also pursued units in economics, finance and accounting, which inform my work on commercial disputes, and in international relations and politics, which have strengthened my negotiation and communication skills.</p></div></div></section>' +
     '<section class="band rec"><div class="wrap"><h2>Record</h2><dl class="rows cv">' +
     '<div><dt>2026 to present</dt><dd><strong>Law Clerk, Norwest</strong>I undertake legal research, drafting and the preparation of court documents across the firm’s property, commercial and family law practices. I have assisted on matters in the Supreme Court of New South Wales, the District Court, the Federal Court of Australia, the Local Court and NCAT.</dd></div>' +
-    '<div><dt>2025 to present</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Admitted in Session 1 of 2025, with a graduation year of 2029. Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts.</dd></div>' +
+    '<div><dt>2025 to present</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Commenced in Session 1, 2025, and due to graduate in 2029. Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts.</dd></div>' +
     '<div><dt>2026</dt><dd><strong>Self-represented litigant</strong>I conducted my own proceedings in the Federal Circuit and Family Court of Australia from filing to judgment, and obtained default judgment.</dd></div>' +
     '<div><dt>2026</dt><dd><strong>Upskill, IP Australia</strong>Certificate in intellectual property. Issued July 2026.</dd></div>' +
     '</dl></div></section>' +
     '<section class="band"><div class="wrap"><h2>Writing</h2><div class="prose">' +
-    '<p>All articles pertain to Australian law. Some explore nuanced and emerging areas of the law, including regulation, equity, technology, succession and employment. Each takes a position and argues it. Nothing here is written on my employer’s behalf.</p>' +
+    '<p>Every article here concerns Australian law. Some explore emerging and unsettled areas, including regulation, equity, technology, succession and employment. Each one takes a position and argues it. Nothing here is written on my employer’s behalf.</p>' +
     '<a class="more" href="#/writing">Read the essays</a></div></div></section>' +
     '<section class="band last"><div class="wrap"><h2>Contact</h2><div><p class="reach"><a href="mailto:lucas@lwsluiter.au">lucas@lwsluiter.au</a></p>' +
     '<p class="aside">I welcome correspondence on anything I have written. I am not able to give legal advice.</p></div></div></section>';
 }
 var HEROES = [["1654570587365-85eb426ed222", "center 55%", "Martin Place at dusk"]], heroAt = 0;
-function heroUrl(i) { var w = Math.min(2400, Math.ceil(window.innerWidth * Math.min(window.devicePixelRatio || 1, 2) / 400) * 400); return "https://images.unsplash.com/photo-" + HEROES[i][0] + "?fm=webp&q=80&w=" + w + "&fit=crop"; }
+function heroUrl(i) { return "https://images.unsplash.com/photo-" + HEROES[i][0] + "?fm=webp&q=80&w=" + HW + "&fit=crop"; }
 var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, tick = 0;
 function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 function scrub() {
@@ -365,6 +387,7 @@ function dress() {
   var lit = document.querySelector('.lit'), pic = document.querySelector('.hero .pic'), im;
   if (lit) lit.innerHTML = lit.textContent.split(' ').map(function (w) { return '<span>' + esc(w) + '</span>'; }).join(' ');
   if (pic) setHero(heroAt);
+  var pi = document.querySelector('.port img'); if (pi && pi.complete && pi.naturalWidth) pi.classList.add('in');
   scrub();
 }
 function route() {
@@ -403,7 +426,8 @@ function norm(e) {
   return { s: slugOf(e.title || 'essay'), t: e.title || 'Untitled', d: e.date || '', m: Math.max(1, Math.round(words / 220)) + ' minute read',
     c: String(e.catchwords || '').split(/\s+[–—-]\s+/).map(function (x) { return x.trim(); }).filter(Boolean), brief: e.brief || '', note: e.note || '', p: parseBody(e.body) };
 }
-fetch('data/essays.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { ESSAYS = (d.essays || []).filter(function (e) { return e && e.title && !e.draft; }).map(norm); }).catch(function () {}).then(route);
+fetch('data/essays.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { ESSAYS = (d.essays || []).filter(function (e) { return e && e.title && !e.draft; }).map(norm); }).catch(function () {}).then(function () { LOADED = true; var w = document.querySelector('.works .wrap'); if (document.body.classList.contains('pg-about')) return; if (w) w.innerHTML = works(); else route(); });
+if (/^(#\/?|#\/about)?$/.test(location.hash)) route();
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('.paras .n'); if (!b) return;
   var m = location.hash.match(/^#\/essay\/([\w-]+)/), url = location.href.split('#')[0] + '#/essay/' + m[1] + '/p' + b.getAttribute('data-p'), t = document.getElementById('toast');
