@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Readers | Lucas William Sluiter</title>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/newsreader-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/newsreader-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Newsreader'; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/newsreader-latin-600-normal.woff2) format('woff2'); }
+  :root {
+    --paper: #f3f4f1; --ink: #151f2e; --ox: #7b2233; --muted: #566070; --rule: #cfd3cd; --wash: #e9ebe6;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --other: #9aa3ad;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ox); outline-offset: 2px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+  header { border-bottom: 1px solid var(--ink); }
+  header .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding-top: 24px; padding-bottom: 18px; }
+  h1 { font: 600 27px/1.2 var(--serif); letter-spacing: -.01em; margin: 0; }
+  header nav { display: flex; gap: 22px; font-weight: 500; font-size: 14px; }
+  header nav a { text-decoration: none; border-bottom: 1px solid transparent; padding: 3px 0; }
+  header nav a:hover { color: var(--ox); border-bottom-color: var(--ox); }
+  header nav button { background: none; border: 0; padding: 3px 0; cursor: pointer; font-weight: 500; color: var(--muted); }
+  header nav button:hover { color: var(--ox); }
+  main.wrap { padding-top: 28px; padding-bottom: 64px; }
+  h2 { font: 600 20px/1.25 var(--serif); margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+
+  /* sign-in */
+  #gate { max-width: 560px; margin: 40px auto; }
+  #gate h2 { font-size: 24px; margin-bottom: 10px; }
+  #gate ol { padding-left: 20px; margin: 12px 0 20px; color: var(--ink); }
+  #gate li { margin: 4px 0; }
+  #gate form { display: flex; gap: 10px; flex-wrap: wrap; }
+  #gate input { flex: 1 1 260px; padding: 10px 12px; border: 1px solid var(--ink); background: #fff; border-radius: 3px; }
+  .btn { padding: 10px 18px; background: var(--ink); color: var(--paper); border: 1px solid var(--ink); border-radius: 3px; cursor: pointer; font-weight: 500; }
+  .btn:hover { background: var(--ox); border-color: var(--ox); }
+  .small { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .msg { margin: 0 0 18px; padding: 10px 14px; border-left: 3px solid var(--ox); background: var(--wash); font-size: 14px; }
+  .msg:empty { display: none; }
+
+  /* toolbar */
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
+  .seg button { background: none; border: 0; border-left: 1px solid var(--ink); padding: 7px 14px; cursor: pointer; font-size: 13.5px; font-weight: 500; }
+  .seg button:first-child { border-left: 0; }
+  .seg button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+  .stamp { font-size: 13px; color: var(--muted); }
+  .stamp button { background: none; border: 0; padding: 0; margin-left: 8px; color: var(--ink); text-decoration: underline; cursor: pointer; }
+
+  /* figures */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin-bottom: 30px; }
+  .tile { padding: 16px 18px 14px 0; }
+  .tile + .tile { padding-left: 18px; border-left: 1px solid var(--rule); }
+  .tile .k { font-size: 13px; color: var(--muted); }
+  .tile .v { font: 600 34px/1.15 var(--serif); letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .tile .v.word { font-size: 23px; line-height: 1.3; padding-top: 6px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 44px; }
+  section { min-width: 0; }
+  section.full { grid-column: 1 / -1; }
+
+  /* line chart */
+  #trend { position: relative; }
+  #trend svg { display: block; width: 100%; height: 240px; overflow: visible; }
+  .axis text { font: 12px var(--ui); fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .gridline { stroke: var(--rule); stroke-width: 1; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12.5px; line-height: 1.35; padding: 6px 9px; border-radius: 3px; white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; transition: opacity .1s; z-index: 2; }
+  .tip b { font-variant-numeric: tabular-nums; }
+
+  /* donut */
+  .donut { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; position: relative; }
+  .donut svg { width: 190px; height: 190px; flex: none; }
+  .donut path { cursor: default; transition: opacity .12s; }
+  .donut.dim path:not(.on) { opacity: .35; }
+  .legend { list-style: none; margin: 0; padding: 0; flex: 1 1 200px; min-width: 0; }
+  .legend li { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .legend li:last-child { border-bottom: 0; }
+  .sw { width: 12px; height: 12px; border-radius: 2px; }
+  .legend .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .pct { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; min-width: 38px; }
+
+  /* bar list */
+  .bars { list-style: none; margin: 0; padding: 0; }
+  .bars li { display: grid; grid-template-columns: minmax(90px, 34%) 1fr 44px; gap: 12px; align-items: center; padding: 5px 0; }
+  .bars .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { height: 12px; }
+  .fill { height: 100%; background: var(--ink); border-radius: 0 4px 4px 0; min-width: 2px; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--ink); }
+  th.num { text-align: right; }
+  td { padding: 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  td.num { width: 90px; }
+  .page { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; display: block; width: 100%; }
+  .page .t { font: 500 17px/1.3 var(--serif); }
+  .page .p { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .page:hover .t { color: var(--ox); }
+  .refs { margin: 8px 0 2px; padding: 8px 12px; background: var(--wash); font-size: 13.5px; }
+  .refs ul { list-style: none; margin: 4px 0 0; padding: 0; }
+  .refs li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .empty { color: var(--muted); padding: 14px 0; }
+  .foot { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .wrap { padding: 0 18px; }
+    .grid { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: 1fr 1fr; }
+    .tile:nth-child(3) { padding-left: 0; border-left: 0; }
+    .tile:nth-child(n+3) { border-top: 1px solid var(--rule); }
+    .tile .v { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Readers</h1>
+    <nav>
+      <a href="/admin/">Editor</a>
+      <a href="/">View site</a>
+      <a href="https://lucaswsluiter.goatcounter.com" rel="noopener">GoatCounter</a>
+      <button type="button" id="forget" hidden>Forget token</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="gate" hidden>
+    <h2>Connect your reader stats</h2>
+    <p class="msg" id="gateMsg" role="alert"></p>
+    <p>This page reads your numbers straight from GoatCounter. It needs a read-only token, which you make once:</p>
+    <ol>
+      <li>Open <a href="https://lucaswsluiter.goatcounter.com/user/api" rel="noopener">GoatCounter, then your user menu, then API</a>.</li>
+      <li>Add a token named “Stats page” and tick only <b>Read statistics</b>.</li>
+      <li>Copy the token and paste it below.</li>
+    </ol>
+    <form id="tokenForm" autocomplete="off">
+      <input id="token" type="password" aria-label="GoatCounter API token" placeholder="Paste token" required>
+      <button class="btn" type="submit">Show my stats</button>
+    </form>
+    <p class="small">The token is kept in this browser only. It is never added to the site’s files, and you can remove it with “Forget token”.</p>
+  </div>
+
+  <div id="dash" hidden>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Period">
+        <button type="button" data-days="7">7 days</button>
+        <button type="button" data-days="30">30 days</button>
+        <button type="button" data-days="90">90 days</button>
+        <button type="button" data-days="0">All time</button>
+      </div>
+      <div class="stamp"><span id="stamp"></span><button type="button" id="refresh">Refresh</button></div>
+    </div>
+    <p class="msg" id="dashMsg" role="alert"></p>
+
+    <div class="tiles">
+      <div class="tile"><div class="k">Visitors, <span id="rangeWord"></span></div><div class="v" id="kTotal">–</div></div>
+      <div class="tile"><div class="k">Visitors today</div><div class="v" id="kToday">–</div></div>
+      <div class="tile"><div class="k">Busiest day</div><div class="v word" id="kPeak">–</div></div>
+      <div class="tile"><div class="k">Top source</div><div class="v word" id="kSource">–</div></div>
+    </div>
+
+    <div class="grid">
+      <section class="full">
+        <h2>Visitors per day</h2>
+        <p class="sub">One visitor is counted once per page within a few hours, however often they reload.</p>
+        <div id="trend"><div class="tip" id="trendTip"></div></div>
+      </section>
+
+      <section>
+        <h2>Where readers came from</h2>
+        <p class="sub">“Direct or unknown” covers typed addresses and apps that hide the source.</p>
+        <div class="donut" id="donut"><div class="tip" id="donutTip"></div></div>
+      </section>
+
+      <section>
+        <h2>Countries</h2>
+        <p class="sub">Based on the reader’s network, so approximate.</p>
+        <ul class="bars" id="countries"></ul>
+      </section>
+
+      <section class="full">
+        <h2>Pages</h2>
+        <p class="sub">Select a page to see where its readers came from.</p>
+        <table>
+          <thead><tr><th>Page</th><th class="num">Visitors</th><th class="num">Share</th></tr></thead>
+          <tbody id="pages"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <p class="foot">To tell LinkedIn readers apart from everyone else, end the link in your post with <code>?ref=linkedin</code>, for example <code>lwsluiter.au/writing/not-a-real-boy/?ref=linkedin</code>. Readers using an ad blocker are not counted.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://lucaswsluiter.goatcounter.com/api/v0';
+  var KEY = 'lws-stats-token', RKEY = 'lws-stats-range';
+  var SITE_START = new Date(2026, 10, 1); // nothing was counted before the site went up
+  var COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)'];
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var $ = function (id) { return document.getElementById(id); };
+  var mem = {};
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k) || mem[k] || ''; } catch (e) { return mem[k] || ''; } },
+    set: function (k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  var days = parseInt(store.get(RKEY), 10); if (isNaN(days)) days = 30;
+  var loadId = 0, lastTrend = null;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function svg(tag, attrs) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-AU'); }
+  function pct(n, total) { if (!total) return '0%'; var p = n / total * 100; return (p > 0 && p < 1 ? '<1' : Math.round(p)) + '%'; }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function niceDay(s, long) { var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-AU', long ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' }); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function range() {
+    var now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 0, 0);
+    var start = days ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1)) : SITE_START;
+    return { start: start, end: end, q: 'start=' + encodeURIComponent(start.toISOString()) + '&end=' + encodeURIComponent(end.toISOString()) };
+  }
+
+  function api(path, tries) {
+    return fetch(API + path, { headers: { 'Authorization': 'Bearer ' + store.get(KEY), 'Content-Type': 'application/json' }, cache: 'no-store', credentials: 'omit' })
+      .then(function (r) {
+        if (r.status === 429 && (tries || 0) < 3) return wait(1500).then(function () { return api(path, (tries || 0) + 1); });
+        if (r.status === 401 || r.status === 403) { var e = new Error('auth'); e.auth = true; throw e; }
+        if (!r.ok) throw new Error('GoatCounter answered with error ' + r.status + '.');
+        return r.json();
+      });
+  }
+
+  function showGate(message) {
+    $('dash').hidden = true; $('forget').hidden = true; $('gate').hidden = false;
+    $('gateMsg').textContent = message || '';
+    $('token').value = ''; $('token').focus();
+  }
+
+  function load() {
+    if (!store.get(KEY)) return showGate();
+    var id = ++loadId, r = range();
+    $('gate').hidden = true; $('dash').hidden = false; $('forget').hidden = false;
+    $('dashMsg').textContent = ''; $('stamp').textContent = 'Loading…';
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) { b.setAttribute('aria-pressed', String(+b.dataset.days === days)); });
+    $('rangeWord').textContent = days ? 'last ' + days + ' days' : 'all time';
+
+    var out = {};
+    // One request at a time: GoatCounter limits how fast its API can be called.
+    api('/stats/total?' + r.q)
+      .then(function (d) { out.total = d; return api('/stats/toprefs?limit=6&' + r.q); })
+      .then(function (d) { out.refs = d; return api('/stats/locations?limit=8&' + r.q); })
+      .then(function (d) { out.loc = d; return api('/stats/hits?limit=50&group=day&' + r.q); })
+      .then(function (d) {
+        out.hits = d; if (id !== loadId) return;
+        render(out, r);
+        $('stamp').textContent = 'Updated ' + new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+      })
+      .catch(function (e) {
+        if (id !== loadId) return;
+        if (e.auth) { store.del(KEY); return showGate('GoatCounter did not accept that token. Check it was copied in full and has “Read statistics” ticked.'); }
+        $('stamp').textContent = '';
+        $('dashMsg').textContent = e.message && e.message.indexOf('GoatCounter') === 0 ? e.message + ' Try Refresh in a minute.'
+          : 'Could not reach GoatCounter. Check your connection, or turn off any ad blocker for this page, then Refresh.';
+      });
+  }
+
+  function render(d, r) {
+    var total = d.total.total || 0;
+    // daily series, with empty days filled in
+    var byDay = {}; (d.total.stats || []).forEach(function (s) { byDay[s.day] = s.daily || 0; });
+    var series = [], cur = new Date(r.start), last = new Date(r.end.getFullYear(), r.end.getMonth(), r.end.getDate());
+    while (cur <= last) { var k = ymd(cur); series.push({ day: k, n: byDay[k] || 0 }); cur.setDate(cur.getDate() + 1); }
+    var peak = series.reduce(function (a, b) { return b.n > a.n ? b : a; }, { n: 0 });
+
+    $('kTotal').textContent = fmt(total);
+    $('kToday').textContent = fmt(series.length ? series[series.length - 1].n : 0);
+    $('kPeak').textContent = peak.n ? niceDay(peak.day) + ' (' + fmt(peak.n) + ')' : 'None yet';
+
+    var refs = (d.refs.stats || []).map(function (s) { return { name: s.name || 'Direct or unknown', n: s.count || 0 }; }).filter(function (s) { return s.n > 0; });
+    $('kSource').textContent = refs.length ? refs[0].name : 'None yet';
+
+    lastTrend = series; drawTrend(series);
+    drawDonut(refs, total);
+    drawCountries((d.loc.stats || []).filter(function (s) { return s.count > 0; }), total);
+    drawPages(d.hits.hits || [], total, r);
+  }
+
+  /* line chart */
+  function drawTrend(series) {
+    var box = $('trend'), tip = $('trendTip'), old = box.querySelector('svg'); if (old) old.remove();
+    var W = Math.max(280, box.clientWidth), H = 240, m = { t: 12, r: 14, b: 26, l: 34 };
+    var max = Math.max.apply(null, series.map(function (s) { return s.n; }).concat([4]));
+    var step = Math.max(1, Math.ceil(max / 4)); max = step * 4;
+    var iw = W - m.l - m.r, ih = H - m.t - m.b, n = series.length;
+    var x = function (i) { return m.l + (n > 1 ? i / (n - 1) * iw : iw / 2); };
+    var y = function (v) { return m.t + ih - v / max * ih; };
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Visitors per day' });
+    var ax = svg('g', { 'class': 'axis' });
+    for (var g = 0; g <= 4; g++) {
+      var gy = y(g * step);
+      ax.appendChild(svg('line', { 'class': 'gridline', x1: m.l, x2: W - m.r, y1: gy, y2: gy }));
+      var t = svg('text', { x: m.l - 8, y: gy + 4, 'text-anchor': 'end' }); t.textContent = g * step; ax.appendChild(t);
+    }
+    var ticks = Math.min(n, W < 520 ? 4 : 7);
+    for (var i = 0; i < ticks; i++) {
+      var idx = ticks > 1 ? Math.round(i * (n - 1) / (ticks - 1)) : 0;
+      var lx = svg('text', { x: x(idx), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === ticks - 1 ? 'end' : 'middle' });
+      lx.textContent = niceDay(series[idx].day); ax.appendChild(lx);
+    }
+    s.appendChild(ax);
+    var pts = series.map(function (p, i) { return x(i).toFixed(1) + ',' + y(p.n).toFixed(1); });
+    if (n > 1) {
+      s.appendChild(svg('path', { d: 'M' + x(0) + ',' + y(0) + ' L' + pts.join(' L') + ' L' + x(n - 1) + ',' + y(0) + ' Z', fill: 'var(--ox)', opacity: .08 }));
+      s.appendChild(svg('path', { d: 'M' + pts.join(' L'), fill: 'none', stroke: 'var(--ox)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    }
+    var cross = svg('line', { y1: m.t, y2: m.t + ih, stroke: 'var(--ink)', 'stroke-width': 1, opacity: 0 });
+    var dot = svg('circle', { r: 4.5, fill: 'var(--ox)', stroke: 'var(--paper)', 'stroke-width': 2, opacity: n > 1 ? 0 : 1, cx: x(0), cy: y(series[0] ? series[0].n : 0) });
+    var hit = svg('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' });
+    s.appendChild(cross); s.appendChild(dot); s.appendChild(hit);
+    function move(ev) {
+      var b = s.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - b.left) * (W / b.width);
+      var i = n > 1 ? Math.max(0, Math.min(n - 1, Math.round((px - m.l) / iw * (n - 1)))) : 0, p = series[i];
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', .35);
+      dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(p.n)); dot.setAttribute('opacity', 1);
+      tip.textContent = ''; tip.appendChild(el('b', '', fmt(p.n) + (p.n === 1 ? ' visitor' : ' visitors'))); tip.appendChild(el('div', '', niceDay(p.day, true)));
+      var left = x(i) / W * b.width; tip.style.left = Math.max(60, Math.min(b.width - 60, left)) + 'px';
+      tip.style.top = (y(p.n) / H * b.height - 10) + 'px'; tip.style.opacity = 1;
+    }
+    function leave() { cross.setAttribute('opacity', 0); if (n > 1) dot.setAttribute('opacity', 0); tip.style.opacity = 0; }
+    hit.addEventListener('mousemove', move); hit.addEventListener('touchstart', move, { passive: true }); hit.addEventListener('touchmove', move, { passive: true });
+    hit.addEventListener('mouseleave', leave); hit.addEventListener('touchend', leave);
+    box.appendChild(s);
+  }
+
+  /* donut */
+  function drawDonut(refs, total) {
+    var box = $('donut'), tip = $('donutTip');
+    Array.prototype.slice.call(box.children).forEach(function (c) { if (c !== tip) c.remove(); });
+    if (!refs.length) { box.appendChild(el('p', 'empty', 'No visits in this period yet.')); return; }
+    var top = refs.slice(0, 5), sum = top.reduce(function (a, b) { return a + b.n; }, 0);
+    var whole = Math.max(total, refs.reduce(function (a, b) { return a + b.n; }, 0));
+    var slices = top.map(function (r, i) { return { name: r.name, n: r.n, color: COLORS[i] }; });
+    if (whole - sum > 0) slices.push({ name: 'Other sources', n: whole - sum, color: 'var(--other)' });
+    var s = svg('svg', { viewBox: '-100 -100 200 200', role: 'img', 'aria-label': 'Share of visitors by source' });
+    var R = 96, r = 58, a = -Math.PI / 2, list = el('ul', 'legend');
+    var gap = slices.length > 1 ? 0.012 : 0;
+    slices.forEach(function (sl) {
+      var frac = sl.n / whole, a0 = a + gap, a1 = a + frac * Math.PI * 2 - gap; a += frac * Math.PI * 2;
+      var p;
+      if (slices.length === 1) {
+        p = svg('path', { d: 'M0,-' + R + ' A' + R + ',' + R + ' 0 1 1 0,' + R + ' A' + R + ',' + R + ' 0 1 1 0,-' + R + ' Z M0,-' + r + ' A' + r + ',' + r + ' 0 1 0 0,' + r + ' A' + r + ',' + r + ' 0 1 0 0,-' + r + ' Z', 'fill-rule': 'evenodd' });
+      } else {
+        if (a1 < a0) a1 = a0;
+        var big = a1 - a0 > Math.PI ? 1 : 0, c = Math.cos, n = Math.sin;
+        p = svg('path', { d: 'M' + R * c(a0) + ',' + R * n(a0) + ' A' + R + ',' + R + ' 0 ' + big + ' 1 ' + R * c(a1) + ',' + R * n(a1) + ' L' + r * c(a1) + ',' + r * n(a1) + ' A' + r + ',' + r + ' 0 ' + big + ' 0 ' + r * c(a0) + ',' + r * n(a0) + ' Z' });
+      }
+      p.style.fill = sl.color; s.appendChild(p);
+      var li = el('li'), sw = el('span', 'sw'); sw.style.background = sl.color;
+      li.appendChild(sw); var nm = el('span', 'n', sl.name); nm.title = sl.name; li.appendChild(nm);
+      li.appendChild(el('span', 'num', fmt(sl.n))); li.appendChild(el('span', 'pct', pct(sl.n, whole)));
+      list.appendChild(li);
+      function on(ev) {
+        box.classList.add('dim'); p.classList.add('on');
+        tip.textContent = ''; tip.appendChild(el('b', '', sl.name)); tip.appendChild(el('div', '', fmt(sl.n) + ' visitors, ' + pct(sl.n, whole)));
+        if (ev && ev.clientX != null) { var b = box.getBoundingClientRect(); tip.style.left = (ev.clientX - b.left) + 'px'; tip.style.top = (ev.clientY - b.top - 12) + 'px'; tip.style.opacity = 1; }
+      }
+      function off() { box.classList.remove('dim'); p.classList.remove('on'); tip.style.opacity = 0; }
+      p.addEventListener('mousemove', on); p.addEventListener('mouseleave', off);
+      li.addEventListener('mouseenter', function () { box.classList.add('dim'); p.classList.add('on'); }); li.addEventListener('mouseleave', off);
+    });
+    var c1 = svg('text', { x: 0, y: 4, 'text-anchor': 'middle', style: 'font:600 30px var(--serif);fill:var(--ink)' }); c1.textContent = fmt(whole); s.appendChild(c1);
+    var c2 = svg('text', { x: 0, y: 24, 'text-anchor': 'middle', style: 'font:12px var(--ui);fill:var(--muted)' }); c2.textContent = 'visitors'; s.appendChild(c2);
+    box.appendChild(s); box.appendChild(list);
+  }
+
+  function drawCountries(rows, total) {
+    var ul = $('countries'); ul.textContent = '';
+    if (!rows.length) { ul.appendChild(el('li', 'empty', 'No visits in this period yet.')); return; }
+    var max = rows[0].count;
+    rows.forEach(function (r) {
+      var li = el('li'), nm = el('span', 'n', r.name || 'Unknown'); nm.title = nm.textContent; li.appendChild(nm);
+      var tr = el('div', 'track'), f = el('div', 'fill'); f.style.width = (r.count / max * 100) + '%'; tr.appendChild(f); li.appendChild(tr);
+      li.appendChild(el('span', 'num', fmt(r.count))); li.title = pct(r.count, total) + ' of visitors'; ul.appendChild(li);
+    });
+  }
+
+  function drawPages(hits, total, r) {
+    var tb = $('pages'); tb.textContent = '';
+    hits = hits.filter(function (h) { return h.count > 0; }).sort(function (a, b) { return b.count - a.count; });
+    if (!hits.length) { var tr0 = el('tr'), td0 = el('td', 'empty', 'No visits in this period yet.'); td0.colSpan = 3; tr0.appendChild(td0); tb.appendChild(tr0); return; }
+    hits.forEach(function (h) {
+      var tr = el('tr'), td = el('td'), b = el('button', 'page'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+      b.appendChild(el('div', 't', h.path === '/' ? 'Home page' : (h.title || h.path).replace(/\s*\|\s*Lucas William Sluiter\s*$/, '')));
+      b.appendChild(el('div', 'p', h.path)); td.appendChild(b);
+      var box = null;
+      b.addEventListener('click', function () {
+        if (box) { box.remove(); box = null; b.setAttribute('aria-expanded', 'false'); return; }
+        b.setAttribute('aria-expanded', 'true'); box = el('div', 'refs', 'Loading…'); td.appendChild(box); var mine = box;
+        api('/stats/hits/' + encodeURIComponent(h.path_id) + '?limit=10&' + r.q).then(function (d) {
+          if (box !== mine) return; mine.textContent = '';
+          var list = (d.refs || []).filter(function (x) { return x.count > 0; });
+          if (!list.length) { mine.textContent = 'No source recorded for this page.'; return; }
+          mine.appendChild(el('div', '', 'Readers of this page came from'));
+          var ul = el('ul'); list.forEach(function (x) { var li = el('li'); li.appendChild(el('span', '', x.name || 'Direct or unknown')); li.appendChild(el('span', 'num', fmt(x.count))); ul.appendChild(li); });
+          mine.appendChild(ul);
+        }).catch(function () { if (box === mine) mine.textContent = 'Could not load the sources for this page.'; });
+      });
+      tr.appendChild(td); tr.appendChild(el('td', 'num', fmt(h.count))); tr.appendChild(el('td', 'num pct', pct(h.count, total))); tb.appendChild(tr);
+    });
+  }
+
+  $('tokenForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('token').value.trim(); if (!v) return; store.set(KEY, v); load(); });
+  $('forget').addEventListener('click', function () { store.del(KEY); loadId++; showGate('Token removed from this browser.'); });
+  $('refresh').addEventListener('click', load);
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+    b.addEventListener('click', function () { days = +b.dataset.days; store.set(RKEY, String(days)); load(); });
+  });
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (lastTrend && !$('dash').hidden) drawTrend(lastTrend); }, 150); });
+  load();
+})();
+</script>
+</body>
+</html>
