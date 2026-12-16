@@ -266,7 +266,7 @@
     var out = {};
     // One request at a time: GoatCounter limits how fast its API can be called.
     api('/stats/total?' + r.q)
-      .then(function (d) { out.total = d; return api('/stats/toprefs?limit=6&' + r.q); })
+      .then(function (d) { out.total = d; return api('/stats/toprefs?limit=20&' + r.q); })
       .then(function (d) { out.refs = d; return api('/stats/locations?limit=8&' + r.q); })
       .then(function (d) { out.loc = d; return api('/stats/hits?limit=50&group=day&' + r.q); })
       .then(function (d) {
@@ -357,7 +357,7 @@
     Array.prototype.slice.call(box.children).forEach(function (c) { if (c !== tip) c.remove(); });
     if (!refs.length) { box.appendChild(el('p', 'empty', 'No visits in this period yet.')); return; }
     var top = refs.slice(0, 5), sum = top.reduce(function (a, b) { return a + b.n; }, 0);
-    var whole = Math.max(total, refs.reduce(function (a, b) { return a + b.n; }, 0));
+    var whole = refs.reduce(function (a, b) { return a + b.n; }, 0), inside = Math.max(0, total - whole);
     var slices = top.map(function (r, i) { return { name: r.name, n: r.n, color: COLORS[i] }; });
     if (whole - sum > 0) slices.push({ name: 'Other sources', n: whole - sum, color: 'var(--other)' });
     var s = svg('svg', { viewBox: '-100 -100 200 200', role: 'img', 'aria-label': 'Share of visitors by source' });
@@ -380,7 +380,7 @@
       list.appendChild(li);
       function on(ev) {
         box.classList.add('dim'); p.classList.add('on');
-        tip.textContent = ''; tip.appendChild(el('b', '', sl.name)); tip.appendChild(el('div', '', fmt(sl.n) + ' visitors, ' + pct(sl.n, whole)));
+        tip.textContent = ''; tip.appendChild(el('b', '', sl.name)); tip.appendChild(el('div', '', fmt(sl.n) + ' arrivals, ' + pct(sl.n, whole)));
         if (ev && ev.clientX != null) { var b = box.getBoundingClientRect(); tip.style.left = (ev.clientX - b.left) + 'px'; tip.style.top = (ev.clientY - b.top - 12) + 'px'; tip.style.opacity = 1; }
       }
       function off() { box.classList.remove('dim'); p.classList.remove('on'); tip.style.opacity = 0; }
@@ -388,8 +388,9 @@
       li.addEventListener('mouseenter', function () { box.classList.add('dim'); p.classList.add('on'); }); li.addEventListener('mouseleave', off);
     });
     var c1 = svg('text', { x: 0, y: 4, 'text-anchor': 'middle', style: 'font:600 30px var(--serif);fill:var(--ink)' }); c1.textContent = fmt(whole); s.appendChild(c1);
-    var c2 = svg('text', { x: 0, y: 24, 'text-anchor': 'middle', style: 'font:12px var(--ui);fill:var(--muted)' }); c2.textContent = 'visitors'; s.appendChild(c2);
+    var c2 = svg('text', { x: 0, y: 24, 'text-anchor': 'middle', style: 'font:12px var(--ui);fill:var(--muted)' }); c2.textContent = 'arrivals'; s.appendChild(c2);
     box.appendChild(s); box.appendChild(list);
+    if (inside) { var nt = el('p', 'sub', 'The other ' + fmt(inside) + ' of the ' + fmt(total) + ' visits are left out here. GoatCounter does not list visits that came from a page of this site, which is typically a reader clicking from one page to the next.'); nt.style.cssText = 'flex:1 1 100%;margin:4px 0 0'; box.appendChild(nt); }
   }
 
   function drawCountries(rows, total) {
