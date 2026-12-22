@@ -353,7 +353,7 @@ function norm(e) {
 function entry(e, tag) { return '<a class="entry" href="/writing/' + e.s + '/"><div class="when">' + esc(e.d) + '<br>' + esc(e.m) + '</div><div><' + tag + '>' + ital(e.t) + '</' + tag + '>' + catchwords(e.c) + '</div></a>'; }
 var SOON = '<div class="entry soon"><div class="when">In preparation</div><div><h3>The first essay is being written.</h3><div class="catch">It will appear here when it is published.</div></div></div>';
 function writing() {
-  return '<div class="wrap"><section class="pagehead"><h1>Writing</h1><p>Every article here concerns Australian law. Some explore emerging and unsettled areas, including regulation, equity, technology, succession and employment.</p></section>' +
+  return '<div class="wrap"><section class="pagehead"><h1>Writing</h1><p>The articles here concern the law, and at times the economics behind it. Some explore emerging and unsettled areas, including equity, technology, succession and finance.</p></section>' +
     '<section class="list" aria-label="Essays">' + (ESSAYS.length ? ESSAYS.map(function (e) { return entry(e, 'h2'); }).join('') : SOON) + '</section></div>';
 }
 var HEROES = [["1654570587365-85eb426ed222", "center 55%", "Martin Place at dusk"]], heroAt = 0;
