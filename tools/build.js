@@ -145,7 +145,7 @@ fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', c
   ld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Writing', url: SITE + '/writing/', author: person } }));
 fs.mkdirSync(path.join(root, 'profile'), { recursive: true });
 fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/profile/', cls: 'pg-about', type: 'profile', header: headerFor('about', true), main: fx.about(),
-  title: 'Profile | Lucas William Sluiter', desc: 'Lucas William Sluiter is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, working toward a career at the Bar.',
+  title: 'Profile | Lucas William Sluiter', desc: 'Lucas William Sluiter is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, with an interest in commercial disputes and finance.',
   ld: { '@context': 'https://schema.org', '@type': 'ProfilePage', url: SITE + '/profile/', mainEntity: person },
   script: `<script>
 (function () { var h = document.querySelector('header.site');
