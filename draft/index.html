@@ -45,7 +45,7 @@
       a.href = 'mailto:lucas@lwsluiter.au?subject=' + encodeURIComponent('Comments on “' + t + '”'); a.textContent = 'Or email me at lucas@lwsluiter.au'; var had = false; try { had = !!localStorage.getItem('lws-review.' + ID); } catch (x) {}
       function suggest() {
         var js = document.createElement('script'), css = document.createElement('link'); this.disabled = true; css.rel = 'stylesheet'; css.href = '/admin/editor.css'; js.src = '/draft/review.js'; css.onload = function () { document.body.appendChild(js); };
-        js.onload = function () { st.remove(); window.LWSReview({ e: e, id: ID, plain: f.plain }); }; js.onerror = css.onerror = function () { b1.disabled = b2.disabled = false; b1.textContent = 'Try again'; }; document.head.appendChild(css);
+        js.onload = function () { st.remove(); window.LWSReview({ e: e, id: ID, key: k, plain: f.plain }); }; js.onerror = css.onerror = function () { b1.disabled = b2.disabled = false; b1.textContent = 'Try again'; }; document.head.appendChild(css);
       }
       function button() { var b = document.createElement('button'); b.type = 'button'; b.className = 'suggest'; b.textContent = had ? 'Carry on with your suggestions' : 'Suggest changes'; b.onclick = suggest; return b; }
       var b1 = button(), b2 = button(), dock = document.createElement('div'); dock.className = 'dock'; dock.appendChild(b1); document.body.appendChild(dock); go.appendChild(b2); go.appendChild(a); by.replaceChildren(p, go);

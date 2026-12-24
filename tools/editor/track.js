@@ -156,6 +156,20 @@ export async function pack(o) {
   for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192));
   const d = (zip ? 'z' : 'p') + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); return '#r=' + d.length.toString(36) + '.' + await sum(d) + '.' + d;
 }
+// The version sent through the email service is locked with the draft's own key, which the service never sees.
+const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), to64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); };
+const lock = (k, use) => crypto.subtle.importKey('raw', un64(k), 'AES-GCM', false, [use]);
+export async function seal(k, id, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await lock(k, 'encrypt'), new TextEncoder().encode(text))), u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12);
+  const d = to64(u); return '#e=' + id + '.' + d.length.toString(36) + '.' + await sum(d) + '.' + d;
+}
+// keyFor(id) gives the key of the draft it belongs to
+export async function unseal(text, keyFor) {
+  const m = /#e=([0-9a-f]{24})\.([0-9a-z]+)\.([0-9a-f]{8})\.(.+)/.exec(String(text).replace(/(^|[^e])=\r?\n/g, '$1').replace(/\s/g, '')); if (!m) return text;
+  const n = parseInt(m[2], 36), d = m[4].slice(0, n); if (n > 4e5 || d.length < n || await sum(d) !== m[3]) throw new Error('cut');
+  const k = await keyFor(m[1]); if (!k) throw new Error('key'); const u = un64(d);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, await lock(k, 'decrypt'), u.slice(12)));
+}
 // takes a link, or a whole message with a link in it, even if an email program has broken it across lines
 export async function unpack(text) {
   const m = /#r=([0-9a-z]+)\.([0-9a-f]{8})\.(.+)/.exec(String(text).replace(/(^|[^r])=\r?\n/g, '$1').replace(/\s/g, '')); if (!m) throw new Error('none');

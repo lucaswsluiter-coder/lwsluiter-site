@@ -5,13 +5,16 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { parseBody, writeBody, inlineDoc, writeInlineDoc } from './format.js';
 import { kit, kitProps } from './kit.js';
-import { split, against, collect, pack } from './track.js';
+import { split, against, collect, pack, seal } from './track.js';
+
+// Web3Forms key: a public stand-in for the address replies are emailed to. Left empty, readers send the link themselves.
+const MAIL = window.LWS_MAIL || '';
 
 const F = ['title', 'brief', 'body'], LABEL = { title: 'Title', brief: 'The argument in brief', body: 'Essay' };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const KEY = new PluginKey('review');
 
-window.LWSReview = function ({ e, id, plain }) {
+window.LWSReview = function ({ e, id, key, plain }) {
   const slot = 'lws-review.' + id, read = () => { try { return JSON.parse(localStorage.getItem(slot)); } catch { return null; } };
   const was = read() || {}, start = was.base || Object.fromEntries(F.map(f => [f, e[f] || ''])), base = Object.fromEntries(F.map(f => [f, split(f, start[f])]));
   const me = { r: was.r || Math.random().toString(36).slice(2, 12), n: was.n || '', m: was.m || '' }, eds = {}; let active, ready = false, gone = false;
@@ -79,8 +82,8 @@ window.LWSReview = function ({ e, id, plain }) {
 
   /* sending */
   const text = f => eds[f] ? f === 'body' ? writeBody(eds[f].getJSON()) : writeInlineDoc(eds[f].getJSON()) : start[f];
-  const reply = async () => location.origin + '/admin/' + await pack({ d: id, r: me.r, t: plain(start.title), n: me.n, m: me.m, at: new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }), ops: F.filter(f => eds[f]).flatMap(f => collect(f, base[f], text(f))),
-    c: all().map(n => { const a = eds[n.f].state.doc.resolve(n.from), s = a.parent.textBetween(0, a.parentOffset, ' '); return { f: n.f, q: n.q, p: s.slice(-24), t: n.t }; }) });
+  const reply = async locked => { const r = await pack({ d: id, r: me.r, t: plain(start.title), n: me.n, m: me.m, at: new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }), ops: F.filter(f => eds[f]).flatMap(f => collect(f, base[f], text(f))),
+    c: all().map(n => { const a = eds[n.f].state.doc.resolve(n.from), s = a.parent.textBetween(0, a.parentOffset, ' '); return { f: n.f, q: n.q, p: s.slice(-24), t: n.t }; }) }); return location.origin + '/admin/' + (locked ? await seal(key, id, r) : r); };
   sendB.onclick = () => {
     const name = el('input', { value: me.n, autocomplete: 'given-name', maxLength: 60 }), msg = el('textarea', { rows: 3, value: me.m }), out = el('p', { className: 'say' });
     const got = async () => { me.n = name.value.trim(); me.m = msg.value.trim(); if (!me.n) { out.textContent = 'Add your name so I know who it’s from.'; name.focus(); return; } save(); return reply(); };
@@ -91,7 +94,17 @@ window.LWSReview = function ({ e, id, plain }) {
       if (whole.length < 1700) { location.href = s + whole; return; } if (await copy(words(u), 'Copied. Paste it into the email that’s opening, then send it.')) location.href = s + encodeURIComponent('Paste here:\n\n'); });
     const go = phone ? btn('Send', 'main', async () => { const u = await got(); if (!u) return; try { await navigator.share({ text: words(u) }); sent('Thank you. You can change more and send it again, and the new one replaces this one.'); } catch (x) { if (x.name !== 'AbortError') copy(words(u), 'Copied. Paste it into a message to me.'); } })
       : btn('Copy reply', 'main', async () => { const u = await got(); if (u) copy(words(u), 'Copied. Paste it into a message to me. It’s a long link, which is normal: your changes are inside it.'); });
-    dialog('Send back', [el('p', { textContent: 'You’ve made ' + tally() + '. This puts them in a link, which you can text or email to me.' }), el('label', {}, 'Your name', name), el('label', {}, 'Anything else to say? (optional)', msg), out], [btn('Not yet', 'quiet', () => { me.n = name.value.trim(); me.m = msg.value.trim(); save(); box.close(); }), email, go]);
+    // straight to Lucas's inbox: the service is given a name, a count and a locked link, not the essay or its title
+    const post = MAIL && btn('Send', 'main', async () => {
+      if (!(await got())) return; post.disabled = true; sent('Sending…');
+      try {
+        const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: MAIL, subject: me.n + ' sent back your draft', from_name: 'lwsluiter.au', name: me.n, message: tally() + '. Open them here:\n\n' + await reply(true) + '\n\nIf the link won’t open, copy this whole message into Open a reply on your essays page.' }) });
+        if (!r.ok || !(await r.json()).success) throw 0; sent('Sent. Thank you. If you think of anything else, change it and send again.');
+      } catch { sent('That didn’t go through. Press Copy instead and text or email it to me.'); }
+      post.disabled = false;
+    });
+    const manual = btn('Copy instead', 'quiet', async () => { const u = await got(); if (u) copy(words(u), 'Copied. Paste it into a message to me. It’s a long link, which is normal: your changes are inside it.'); });
+    dialog('Send back', [el('p', { textContent: 'You’ve made ' + tally() + '. ' + (MAIL ? 'This emails them straight to me.' : 'This puts them in a link, which you can text or email to me.') }), el('label', {}, 'Your name', name), el('label', {}, 'Anything else to say? (optional)', msg), out], [btn('Not yet', 'quiet', () => { me.n = name.value.trim(); me.m = msg.value.trim(); save(); box.close(); }), ...(MAIL ? [manual, post] : [email, go])]);
     if (!me.n) name.focus();
   };
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

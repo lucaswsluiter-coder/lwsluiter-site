@@ -4,7 +4,7 @@ import { EditorState, Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { parseBody, writeBody, inlineDoc, writeInlineDoc } from './format.js';
 import { kit, kitProps } from './kit.js';
-import { place, find, unpack } from './track.js';
+import { place, find, unpack, unseal } from './track.js';
 
 const API = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-site', PRIVATE = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-drafts';
 // published essays are kept with the site; drafts in a private repository, once it's set up
@@ -435,7 +435,7 @@ function decideAll() {
   keepReviews(); at = ''; redraw();
 }
 async function receive(text) {
-  let p; try { p = await unpack(text); } catch (x) { await ask({ title: 'That reply didn’t open', html: '<p>' + (x.message === 'none' ? 'There’s no reply link in that.' : 'Part of the link is missing, which can happen when a message shortens it. Copy the whole message and use Open a reply, or ask for it to be sent again.') + '</p>', buttons: [['OK', 'ok', 'main']] }); return false; }
+  let p; try { p = await unpack(await unseal(text, async id => { for (const x of essays) if (x.share && (await sharedPath(x.share.k)).slice(7, 31) === id) return x.share.k; })); } catch (x) { await ask({ title: 'That reply didn’t open', html: '<p>' + (x.message === 'none' ? 'There’s no reply link in that.' : x.message === 'key' ? 'It’s for a draft you’ve published, deleted or stopped sharing, so it can’t be unlocked. Ask them to open their link again and use Copy instead.' : 'Part of the link is missing, which can happen when a message shortens it. Copy the whole message and use Open a reply, or ask for it to be sent again.') + '</p>', buttons: [['OK', 'ok', 'main']] }); return false; }
   let e = null; for (const x of essays) if (x.share && (await sharedPath(x.share.k)).slice(7, 31) === p.d) e = x;
   e = e || essays.find(x => plain(x.title) === p.t);
   if (!e) { await ask({ title: 'Which essay is this?', html: '<p>' + esc(p.n || 'Your reader') + ' sent suggestions on “' + esc(p.t) + '”, which isn’t in your essays any more.</p>', buttons: [['OK', 'ok', 'main']] }); return false; }
@@ -454,7 +454,7 @@ $('replyForm').onsubmit = ev => { ev.preventDefault(); $('replyBox').close(); re
 let loaded = false;
 function route() {
   if (!loaded) return; // start() comes back here once the essays are in
-  if (/^#r=/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', '#'); receive(h).then(ok => { if (!ok) route(); }); return; }
+  if (/^#[re]=/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', '#'); receive(h).then(ok => { if (!ok) route(); }); return; }
   const id = decodeURIComponent((location.hash.match(/^#\/(.+)/) || [])[1] || '');
   if (cur && cur.id !== id) { flush(); cur = null; }
   if (!id) { show('home'); library(); window.scrollTo(0, 0); } else if (!cur) open(id);
