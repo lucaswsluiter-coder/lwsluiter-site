@@ -17,12 +17,12 @@ window.LWSReview = function ({ e, id, plain }) {
   const me = { r: was.r || Math.random().toString(36).slice(2, 12), n: was.n || '', m: was.m || '' }, eds = {}; let active, ready = false, gone = false;
 
   /* page */
-  const count = el('span', { id: 'state', role: 'status' }), undo = el('button', { type: 'button', className: 'btn quiet', textContent: 'Undo' }), sendB = el('button', { type: 'button', className: 'btn main', textContent: 'Send to Lucas' });
+  const count = el('span', { id: 'state', role: 'status' }), undo = el('button', { type: 'button', className: 'btn quiet', textContent: 'Undo' }), sendB = el('button', { type: 'button', className: 'btn main', textContent: 'Send back' });
   const back = el('button', { type: 'button', className: 'back', textContent: '← Read it' }), aside = el('aside', { id: 'notes' }), pin = el('button', { type: 'button', className: 'btn main', id: 'pin', textContent: 'Comment', hidden: true });
   const main = el('main'); for (const f of F) { if (f === 'brief' && !start.brief) continue; main.append(el('section', {}, el('h2', { textContent: LABEL[f] }), el('div', { id: f, className: 'ed' }))); }
   const box = el('dialog'), toast = el('div', { id: 'toast', role: 'status' });
   document.body.className = 'rv'; document.body.replaceChildren(el('header', { className: 'top desk' }, el('div', { className: 'in' }, back, count, undo, sendB)),
-    el('div', { id: 'rvhow' }, el('p', { innerHTML: '<b>Change anything you like.</b> Just type, as you would in Word. Your changes are marked, and Lucas decides which to keep. To leave a comment, select some words and press Comment.' })),
+    el('div', { id: 'rvhow' }, el('p', { innerHTML: '<b>Change anything you like.</b> Just type, as you would in Word, and I’ll see each change you’ve made. To leave a comment, select some words and press Comment.' })),
     el('div', { id: 'sheet' }, main, aside), pin, box, toast);
 
   /* marks */
@@ -83,15 +83,15 @@ window.LWSReview = function ({ e, id, plain }) {
     c: all().map(n => { const a = eds[n.f].state.doc.resolve(n.from), s = a.parent.textBetween(0, a.parentOffset, ' '); return { f: n.f, q: n.q, p: s.slice(-24), t: n.t }; }) });
   sendB.onclick = () => {
     const name = el('input', { value: me.n, autocomplete: 'given-name', maxLength: 60 }), msg = el('textarea', { rows: 3, value: me.m }), out = el('p', { className: 'say' });
-    const got = async () => { me.n = name.value.trim(); me.m = msg.value.trim(); if (!me.n) { out.textContent = 'Add your name so Lucas knows who it’s from.'; name.focus(); return; } save(); return reply(); };
+    const got = async () => { me.n = name.value.trim(); me.m = msg.value.trim(); if (!me.n) { out.textContent = 'Add your name so I know who it’s from.'; name.focus(); return; } save(); return reply(); };
     const words = u => 'My suggestions on “' + plain(start.title) + '”: ' + u, sent = m => { out.textContent = m; };
-    const copy = async (s, m) => { try { await navigator.clipboard.writeText(s); sent(m); return true; } catch { const a = el('textarea', { value: s, readOnly: true, rows: 3 }); out.replaceChildren('Copy this and send it to Lucas:', a); a.select(); } };
+    const copy = async (s, m) => { try { await navigator.clipboard.writeText(s); sent(m); return true; } catch { const a = el('textarea', { value: s, readOnly: true, rows: 3 }); out.replaceChildren('Copy this and send it to me:', a); a.select(); } };
     const phone = navigator.share && matchMedia('(pointer: coarse)').matches;
     const email = btn('Email it', 'quiet', async () => { const u = await got(); if (!u) return; const s = 'mailto:lucas@lwsluiter.au?subject=' + encodeURIComponent('Suggestions on “' + plain(start.title) + '”') + '&body='; const whole = encodeURIComponent(words(u));
       if (whole.length < 1700) { location.href = s + whole; return; } if (await copy(words(u), 'Copied. Paste it into the email that’s opening, then send it.')) location.href = s + encodeURIComponent('Paste here:\n\n'); });
-    const go = phone ? btn('Send', 'main', async () => { const u = await got(); if (!u) return; try { await navigator.share({ text: words(u) }); sent('Thank you. You can change more and send it again, and the new one replaces this one.'); } catch (x) { if (x.name !== 'AbortError') copy(words(u), 'Copied. Paste it into a message to Lucas.'); } })
-      : btn('Copy reply', 'main', async () => { const u = await got(); if (u) copy(words(u), 'Copied. Paste it into a message to Lucas. It’s a long link, which is normal: your changes are inside it.'); });
-    dialog('Send to Lucas', [el('p', { textContent: 'You’ve made ' + tally() + '. This puts them in a link you send back however you like.' }), el('label', {}, 'Your name', name), el('label', {}, 'Anything else to say? (optional)', msg), out], [btn('Not yet', 'quiet', () => { me.n = name.value.trim(); me.m = msg.value.trim(); save(); box.close(); }), email, go]);
+    const go = phone ? btn('Send', 'main', async () => { const u = await got(); if (!u) return; try { await navigator.share({ text: words(u) }); sent('Thank you. You can change more and send it again, and the new one replaces this one.'); } catch (x) { if (x.name !== 'AbortError') copy(words(u), 'Copied. Paste it into a message to me.'); } })
+      : btn('Copy reply', 'main', async () => { const u = await got(); if (u) copy(words(u), 'Copied. Paste it into a message to me. It’s a long link, which is normal: your changes are inside it.'); });
+    dialog('Send back', [el('p', { textContent: 'You’ve made ' + tally() + '. This puts them in a link, which you can text or email to me.' }), el('label', {}, 'Your name', name), el('label', {}, 'Anything else to say? (optional)', msg), out], [btn('Not yet', 'quiet', () => { me.n = name.value.trim(); me.m = msg.value.trim(); save(); box.close(); }), email, go]);
     if (!me.n) name.focus();
   };
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

@@ -22,7 +22,7 @@
   var ID, k = (location.search.slice(1).match(/^[\w-]{22}/) || [])[0], enc = new TextEncoder();
   function un64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function say(t) { document.getElementById('say').textContent = t; }
-  var gone = 'This draft isn’t available. The link may be incomplete, or Lucas may have stopped sharing it. If he’s only just sent it, try again in a minute.';
+  var gone = 'This draft isn’t available. The link may be incomplete, or I may have stopped sharing it. If I’ve only just sent it, try again in a minute.';
   if (!k || !window.crypto || !crypto.subtle) { say(gone); return; }
   crypto.subtle.digest('SHA-256', enc.encode('id:' + k)).then(function (h) {
     var id = [].map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 24); ID = id;
@@ -42,7 +42,7 @@
       if (!e.brief) v.querySelector('.brief').remove();
       var by = v.querySelector('.by'), t = f.plain(n.t), p = document.createElement('p'), go = document.createElement('div'), a = document.createElement('a');
       p.textContent = 'Thank you for reading. If you’d change something, you can mark it straight onto the essay and send it back.'; go.className = 'go';
-      a.href = 'mailto:lucas@lwsluiter.au?subject=' + encodeURIComponent('Comments on “' + t + '”'); a.textContent = 'Email a comment to lucas@lwsluiter.au'; var had = false; try { had = !!localStorage.getItem('lws-review.' + ID); } catch (x) {}
+      a.href = 'mailto:lucas@lwsluiter.au?subject=' + encodeURIComponent('Comments on “' + t + '”'); a.textContent = 'Or email me at lucas@lwsluiter.au'; var had = false; try { had = !!localStorage.getItem('lws-review.' + ID); } catch (x) {}
       function suggest() {
         var js = document.createElement('script'), css = document.createElement('link'); this.disabled = true; css.rel = 'stylesheet'; css.href = '/admin/editor.css'; js.src = '/draft/review.js'; css.onload = function () { document.body.appendChild(js); };
         js.onload = function () { st.remove(); window.LWSReview({ e: e, id: ID, plain: f.plain }); }; js.onerror = css.onerror = function () { b1.disabled = b2.disabled = false; b1.textContent = 'Try again'; }; document.head.appendChild(css);
