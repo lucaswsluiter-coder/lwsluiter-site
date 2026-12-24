@@ -101,7 +101,7 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
   .by { margin: 64px 0 0 126px; padding: 28px 0 0; border-top: 1px solid var(--ink); max-width: 35em; }
   .by + .end { margin-top: 34px; border-top-color: var(--rule); }
   .by p { margin: 0; font-size: 19px; color: var(--muted); } .by p strong { color: var(--ink); font-weight: 600; }
-  .by .follow { margin-top: 14px; } .by .follow a { color: var(--ink); border-bottom: 1px solid var(--ox); } .by .follow a:hover { color: var(--ox); }
+  .by .u { color: var(--ink); border-bottom: 1px solid var(--ox); } .by .u:hover, .by p a:hover strong { color: var(--ox); }
   .by .go { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 20px; font: 500 15px var(--ui); }
   .share { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ox); border-radius: 0; padding: 4px 0; cursor: pointer; } .share:hover { color: var(--ox); } .meta .share { margin-left: 16px; } .by .go .share { padding: 0 0 4px; border-bottom-color: var(--rule); } .by .go .share:hover { border-bottom-color: var(--ox); }
   .by .go a { padding-bottom: 4px; border-bottom: 1px solid var(--rule); transition: color .2s ease, border-color .2s ease; } .by .go a:hover { color: var(--ox); border-bottom-color: var(--ox); }
@@ -378,9 +378,8 @@ function essay(e) {
     '<div class="brief"><h2>The argument in brief</h2><p>' + ital(e.brief) + '</p></div>' +
     '<ol class="paras">' + paras(e.p) + '</ol>' +
     (function () { var i = ESSAYS.indexOf(e), nx = i > -1 ? ESSAYS[i + 1] : null;
-      return '<div class="by"><p><strong>Lucas W. Sluiter</strong> is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, with an interest in commercial disputes and finance.</p>' +
-        '<p class="follow">If you’d like to read the next one, <a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">follow me on LinkedIn</a> or <a href="/feed.xml">subscribe by RSS</a>.</p>' +
-        '<div class="go"><a href="/profile/">Profile</a>' + share(e) + '<a href="/writing/">All writing</a><a href="#print" onclick="window.print(); return false;">Print</a></div>' +
+      return '<div class="by"><p><a href="/profile/"><strong>Lucas W. Sluiter</strong></a> is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University. Follow on <a class="u" href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a> or by <a class="u" href="/feed.xml">RSS</a> for new essays.</p>' +
+        '<div class="go">' + share(e) + '<a href="#print" onclick="window.print(); return false;">Print</a></div>' +
         (nx ? '<a class="next" href="/writing/' + nx.s + '/"><span>Next essay</span>' + ital(nx.t) + '</a>' : '') + '</div>'; })() +
     (e.note ? '<p class="end">' + esc(e.note) + '</p>' : '') + '</article></div>';
 }
