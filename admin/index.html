@@ -19,7 +19,7 @@
   <p>Your essays are saved to GitHub, so this page needs a key from your account. You do this once on each device.</p>
   <ol>
     <li><a href="https://github.com/settings/personal-access-tokens/new?name=Essay+editor&amp;description=Lets+lwsluiter.au%2Fadmin+save+essays&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener">Open GitHub’s new key page</a>.</li>
-    <li>Under Repository access, choose <b>Only select repositories</b>, then <b>lwsluiter-site</b>.</li>
+    <li>Under Repository access, choose <b>Only select repositories</b>, then <b>lwsluiter-site</b> and, if you’ve set up private drafts, <b>lwsluiter-drafts</b>.</li>
     <li>Under Permissions, check that <b>Contents</b> is set to <b>Read and write</b>.</li>
     <li>Press Generate token, copy it, and paste it here.</li>
   </ol>
@@ -44,6 +44,7 @@
     <a class="back" href="#">← Essays</a>
     <span id="state" role="status"></span>
     <div class="seg" id="modes" role="group" aria-label="View"><button type="button" data-m="write" aria-pressed="true">Write</button><button type="button" data-m="look" aria-pressed="false">Preview</button></div>
+    <button type="button" class="btn quiet" id="share">Share</button>
     <button type="button" class="btn quiet" id="save">Save draft</button>
     <button type="button" class="btn main" id="pub">Publish</button>
     <div class="more"><button type="button" class="btn quiet" id="menuBtn" aria-label="More" aria-expanded="false" aria-controls="menu">⋯</button>
@@ -96,6 +97,11 @@
 
 <dialog id="ask" aria-labelledby="askTitle"><h2 id="askTitle"></h2><div id="askBody"></div><div class="btns" id="askBtns"></div></dialog>
 <dialog id="linkBox" aria-labelledby="linkTitle"><form id="linkForm"><h2 id="linkTitle">Link</h2><label for="linkUrl">Web address</label><input id="linkUrl" autocomplete="off" spellcheck="false" placeholder="https://"><p class="say" id="linkMsg"></p><div class="btns"><button type="button" class="btn quiet" id="linkOff">Remove link</button><button type="button" class="btn quiet" id="linkNo">Cancel</button><button class="btn main">Add link</button></div></form></dialog>
+<dialog id="shareBox" aria-labelledby="shareTitle"><h2 id="shareTitle">Share this draft</h2>
+  <p id="shareNew">Makes a link you can send to someone for comment. Anyone with the link can read this essay without signing in. It isn’t listed on your site, and it doesn’t lead to your other drafts.</p>
+  <div id="shareOld"><input id="shareUrl" readonly aria-label="Link to this draft"><p class="aside" id="shareWhen"></p></div>
+  <p class="say" id="shareSay" role="status"></p>
+  <div class="btns"><button type="button" class="btn quiet" id="shareStop">Stop sharing</button><button type="button" class="btn quiet" id="shareAgain">Update shared version</button><button type="button" class="btn quiet" id="shareDone">Close</button><button type="button" class="btn main" id="shareGo">Create link</button><button type="button" class="btn main" id="shareCopy">Copy link</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/admin/editor.js"></script>
 </body>

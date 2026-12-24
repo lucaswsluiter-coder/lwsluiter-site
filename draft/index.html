@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-AU" class="wf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Draft for comment | Lucas William Sluiter</title>
+<meta property="og:title" content="Draft for comment">
+<meta property="og:description" content="An unpublished essay by Lucas William Sluiter.">
+<meta property="og:image" content="https://lwsluiter.au/og.png">
+<meta property="og:site_name" content="Lucas William Sluiter">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>body { margin: 0; background: #f3f4f1; color: #151f2e; } #say { max-width: 34em; margin: 18vh auto; padding: 0 28px; font: 20px/1.5 Newsreader, Georgia, serif; }</style>
+</head>
+<body class="pg-essay">
+<!-- Opens one draft from its link. The part after ? is the key; the copy in /shared/ can't be read without it. Made by the editor at /admin. -->
+<header class="site" hidden><div class="wrap"><a class="name" href="/">Lucas William Sluiter</a></div></header>
+<main id="view"><p id="say" role="status">Opening the draft…</p></main>
+<script>
+(function () {
+  var k = (location.search.slice(1).match(/^[\w-]{22}/) || [])[0], enc = new TextEncoder();
+  function un64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function say(t) { document.getElementById('say').textContent = t; }
+  var gone = 'This draft isn’t available. The link may be incomplete, or Lucas may have stopped sharing it. If he’s only just sent it, try again in a minute.';
+  if (!k || !window.crypto || !crypto.subtle) { say(gone); return; }
+  crypto.subtle.digest('SHA-256', enc.encode('id:' + k)).then(function (h) {
+    var id = [].map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 24);
+    return Promise.all([fetch('/shared/' + id + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }), crypto.subtle.importKey('raw', un64(k.replace(/-/g, '+').replace(/_/g, '/') + '=='), 'AES-GCM', false, ['decrypt'])]);
+  }).then(function (a) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: Uint8Array.from(a[0].iv.match(/../g), function (x) { return parseInt(x, 16); }) }, a[1], un64(a[0].data));
+  }).then(function (b) {
+    var e = JSON.parse(new TextDecoder().decode(b));
+    if (e.to) { location.replace('/writing/' + e.to + '/'); return; }
+    return fetch('/index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (h) {
+      function cut(a, b) { var i = h.indexOf(a); return h.slice(i + a.length, h.indexOf(b, i)); }
+      var st = document.createElement('style'); st.textContent = cut('<style>', '</style>') + ' [hidden] { display: none !important; } .paras .n { cursor: default; text-decoration: none !important; } .by .go a { overflow-wrap: anywhere; }'; document.head.appendChild(st);
+      var f = new Function('ESSAYS', 'HEAD', 'BODY', cut('/*<pure>*/', '/*</pure>*/') + '; return { essay: essay, norm: norm, plain: plain };')([], '', '');
+      var v = document.getElementById('view'), n = f.norm(e); v.innerHTML = f.essay(n);
+      v.querySelector('.crumb').textContent = 'Draft for comment. Not published, so please don’t pass it on.';
+      if (!e.brief) v.querySelector('.brief').remove();
+      var by = v.querySelector('.by'), t = f.plain(n.t), p = document.createElement('p'), go = document.createElement('div'), a = document.createElement('a');
+      p.textContent = 'Thank you for reading. Comments are welcome, and the paragraph numbers are there to point to.'; go.className = 'go';
+      a.href = 'mailto:lucas@lwsluiter.au?subject=' + encodeURIComponent('Comments on “' + t + '”'); a.textContent = 'Email a comment to lucas@lwsluiter.au'; go.appendChild(a); by.replaceChildren(p, go);
+      document.querySelector('header.site').hidden = false; document.title = t + ' (draft) | Lucas William Sluiter';
+    });
+  }).catch(function () { say(gone); });
+})();
+</script>
+</body>
+</html>

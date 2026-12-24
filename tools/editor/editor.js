@@ -7,7 +7,10 @@ import Typography from '@tiptap/extension-typography';
 import { Placeholder } from '@tiptap/extensions';
 import { parseBody, writeBody, inlineDoc, writeInlineDoc, cleanPaste } from './format.js';
 
-const API = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-site', FILE = 'data/essays.json', SITE = 'lwsluiter.au/writing/';
+const API = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-site', PRIVATE = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-drafts';
+// published essays are kept with the site; drafts in a private repository, once it's set up
+const PLACE = { pub: { root: API, file: 'data/essays.json' }, pri: { root: PRIVATE, file: 'drafts.json' } };
+const SITE = 'lwsluiter.au/writing/';
 const FIELDS = ['title', 'slug', 'date', 'catchwords', 'brief', 'body', 'note'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -38,27 +41,73 @@ const ital = s => esc(s).replace(/\*\*/g, '').replace(/\*(.+?)\*/g, '<em>$1</em>
 
 /* ---------- GitHub ---------- */
 class Problem extends Error { constructor(m, code) { super(m); this.code = code; } }
-async function api(path, opt = {}) {
+async function api(path, opt = {}, root = API) {
   let r;
-  try { r = await fetch(API + path, { cache: 'no-store', ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token(), ...(opt.headers || {}) } }); }
+  try { r = await fetch(root + path, { cache: 'no-store', ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token(), ...(opt.headers || {}) } }); }
   catch { throw new Problem('Couldn’t reach GitHub. Check your connection and try again. Your work is safe on this device.', 0); }
   if (r.ok) return r.json();
   if (r.status === 401) throw new Problem('Your sign-in has expired. Sign in again to carry on. Your work is safe on this device.', 401);
-  if (r.status === 403 || r.status === 404) throw new Problem('GitHub refused. This sign-in may not have permission to change the site’s files.', 403);
+  if (r.status === 403 || r.status === 404) throw new Problem('GitHub refused. This sign-in may not have permission to change your essays.', r.status);
   throw new Problem('GitHub returned an error (' + r.status + '). Your work is safe on this device. Try again in a minute.', r.status);
 }
 const b64 = s => { const u = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o); };
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
-let essays = [];
-async function pull() { const f = await api('/contents/' + FILE + '?ref=main'); const data = JSON.parse(unb64(f.content)); data.essays = data.essays || []; essays = data.essays; return { data, sha: f.sha }; }
+let essays = [], lists = { pub: [], pri: [] }, priv = false;
+function gather() { const live = lists.pub.filter(e => !e.draft).map(idOf); essays = [...lists.pri.filter(e => !live.includes(idOf(e))), ...lists.pub]; }
+const placeOf = e => lists.pri.some(x => idOf(x) === idOf(e)) && !lists.pub.some(x => idOf(x) === idOf(e) && !x.draft) ? 'pri' : 'pub';
+async function pullOne(where) {
+  let f = null;
+  try { f = await api('/contents/' + PLACE[where].file, {}, PLACE[where].root); } catch (x) { if (where !== 'pri' || x.code !== 404) throw x; }
+  const data = f ? JSON.parse(unb64(f.content)) : {}; data.essays = data.essays || [];
+  lists[where] = data.essays; gather(); return { data, sha: f ? f.sha : undefined };
+}
+// drafts only go there if GitHub says the repository really is private
+async function findPrivate() { try { priv = (await api('', {}, PRIVATE)).private === true; } catch (x) { if (x.code !== 403 && x.code !== 404) throw x; priv = false; } return priv; }
+async function pull() {
+  await findPrivate(); await Promise.all([pullOne('pub'), priv ? pullOne('pri') : null]);
+  if (priv && lists.pub.some(e => e.draft)) await tuck();
+}
+// moves drafts still sitting in the site's public file across to the private one
+async function tuck() {
+  const old = lists.pub.filter(e => e.draft);
+  await push('pri', 'Move drafts here', l => [...old.filter(e => !l.some(x => idOf(x) === idOf(e))), ...l]);
+  const moved = old.filter(e => lists.pri.some(x => same(x, e))).map(idOf);
+  await push('pub', 'Move drafts out of the site', l => l.filter(e => !(e.draft && moved.includes(idOf(e)))));
+}
 // change(list) edits the freshest list, so other essays are never overwritten
-async function push(message, change) {
+async function push(where, message, change) {
   for (let go = 0; ; go++) {
-    const { data, sha } = await pull(), next = change(data.essays.slice());
+    const { data, sha } = await pullOne(where), next = change(data.essays.slice());
     try {
-      await api('/contents/' + FILE, { method: 'PUT', body: JSON.stringify({ message, branch: 'main', sha, content: b64(JSON.stringify({ ...data, essays: next }, null, 2) + '\n') }) });
-      essays = next; return;
+      await api('/contents/' + PLACE[where].file, { method: 'PUT', body: JSON.stringify({ message, sha, content: b64(JSON.stringify({ ...data, essays: next }, null, 2) + '\n') }) }, PLACE[where].root);
+      lists[where] = next; gather(); return;
     } catch (x) { if ((x.code === 409 || x.code === 422) && go < 2) continue; throw x; }
+  }
+}
+
+/* ---------- drafts shared by link ----------
+   The copy at /shared/<id>.json is encrypted. The key is only in the link and in the private drafts file,
+   so the public repository shows nothing readable. <id> is worked out from the key (see /draft/index.html). */
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha256 = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const bin2 = u => { let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o); };
+const newKey = () => bin2(crypto.getRandomValues(new Uint8Array(16))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+const linkFor = k => 'https://lwsluiter.au/draft/?' + k;
+const sharedPath = async k => 'shared/' + (await sha256('id:' + k)).slice(0, 24) + '.json';
+const stampOf = async e => (await sha256(JSON.stringify(FIELDS.filter(k => k !== 'slug').map(k => e[k] || '')))).slice(0, 16);
+async function putShared(k, what) {
+  const path = await sharedPath(k), raw = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  let body = null;
+  if (what) {
+    const iv = crypto.getRandomValues(new Uint8Array(12)), key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(what))));
+    body = JSON.stringify({ iv: hex(iv), data: bin2(ct) });
+  }
+  for (let go = 0; ; go++) {
+    let sha; try { sha = (await api('/contents/' + path)).sha; } catch (x) { if (x.code !== 404) throw x; }
+    if (!body && !sha) return;
+    try { await api('/contents/' + path, { method: body ? 'PUT' : 'DELETE', body: JSON.stringify({ message: body ? 'Update a shared draft' : 'Remove a shared draft', sha, ...(body ? { content: b64(body) } : {}) }) }); return body; }
+    catch (x) { if ((x.code === 409 || x.code === 422) && go < 2) continue; throw x; }
   }
 }
 
@@ -81,19 +130,19 @@ function library() {
   const fresh = Object.keys(work).filter(id => !rows.some(r => r.id === id)).map(id => ({ id, e: work[id].e, saved: null, dirty: true }));
   const row = r => {
     const w = words(r.e.body), bits = [r.e.date, w ? w.toLocaleString() + ' words' : 'Nothing written yet'].filter(Boolean);
-    return '<li><a href="#/' + r.id + '"><span class="t">' + (ital(r.e.title) || 'Untitled') + '</span><span class="m">' + bits.map(esc).join(' · ') + (r.dirty ? ' · <b>' + (r.saved ? 'Unsaved changes on this device' : 'Only on this device') + '</b>' : '') + '</span></a>' +
+    return '<li><a href="#/' + r.id + '"><span class="t">' + (ital(r.e.title) || 'Untitled') + '</span><span class="m">' + bits.map(esc).join(' · ') + (r.dirty ? ' · <b>' + (r.saved ? 'Unsaved changes on this device' : 'Only on this device') + '</b>' : '') + (r.saved && r.saved.share ? ' · Shared by link' : '') + '</span></a>' +
       (r.live ? '<span class="mv"><button type="button" data-mv="-1" data-id="' + r.id + '" aria-label="Move up" title="Move up"' + (r.first ? ' disabled' : '') + '>↑</button><button type="button" data-mv="1" data-id="' + r.id + '" aria-label="Move down" title="Move down"' + (r.last ? ' disabled' : '') + '>↓</button></span>' : '') + '</li>';
   };
   const live = rows.filter(r => !r.saved.draft); live.forEach((r, i) => { r.live = true; r.first = !i; r.last = i === live.length - 1; });
   const drafts = [...fresh, ...rows.filter(r => r.saved.draft)];
   $('lists').innerHTML =
     '<section><h2>Drafts</h2>' + (drafts.length ? '<ul>' + drafts.map(row).join('') + '</ul>' : '<p class="none">No drafts. Start one with New essay.</p>') +
-    (rows.some(r => r.saved.draft) ? '<p class="aside">Drafts you’ve saved don’t appear on the site, but the file they’re kept in is public on GitHub.</p>' : '') + '</section>' +
+    (priv ? '' : '<div class="tuck"><p>Drafts you save are kept in a file that’s public on GitHub. Set up private drafts to fix that, and to share a draft by link.</p><button type="button" class="btn quiet" data-setup>Set up private drafts</button></div>') + '</section>' +
     '<section><h2>On the site</h2>' + (live.length ? '<ul>' + live.map(row).join('') + '</ul>' : '<p class="none">Nothing published yet.</p>') + '</section>';
 }
 async function move(id, by) {
   try {
-    await push('Reorder essays', list => {
+    await push('pub', 'Reorder essays', list => {
       const i = list.findIndex(e => idOf(e) === id); let j = i + by;
       while (list[j] && list[j].draft) j += by;
       if (i > -1 && list[j]) [list[i], list[j]] = [list[j], list[i]];
@@ -173,7 +222,7 @@ function status() {
   $('state').textContent = busy ? 'Saving…' : live ? (d ? 'Changes not on the site yet' : 'On the site') : d ? 'Kept on this device' : 'Draft saved';
   $('state').dataset.s = d ? 'open' : 'done';
   $('save').hidden = !!live; $('save').disabled = busy || !d; $('pub').textContent = live ? 'Update site' : 'Publish'; $('pub').disabled = busy || (live && !d);
-  $('mHide').hidden = !live; $('mUndo').hidden = !(d && cur.base); $('mView').hidden = !live;
+  $('share').hidden = !!live; $('share').disabled = busy; $('share').textContent = cur.base && cur.base.share ? 'Shared' : 'Share'; $('mHide').hidden = !live; $('mUndo').hidden = !(d && cur.base); $('mView').hidden = !live;
   if (live) $('mView').href = '/writing/' + idOf(cur.base) + '/';
   const n = words(cur.e.body); $('count').textContent = n.toLocaleString() + ' words · ' + minutes(n);
   $('slug').placeholder = suggest(cur.e.title) || 'set-from-the-title';
@@ -233,6 +282,7 @@ function mode(m) {
 }
 
 /* ---------- saving ---------- */
+// returns true once saved
 async function save(draft) {
   if (busy) return; if ($('point').value.trim()) addPoint(); flush();
   const going = !draft, live = cur.base && !cur.base.draft;
@@ -244,16 +294,28 @@ async function save(draft) {
     const a = await ask({ title: live ? 'Update this essay on the site?' : 'Publish this essay?', html: '<p class="big">' + ital(cur.e.title) + '</p><p>' + (live ? 'The new version replaces the one at ' : 'Anyone will be able to read it at ') + '<b>' + esc(SITE + slugNow()) + '</b>, dated ' + esc(cur.e.date || today()) + '.</p>' + (gaps.length ? '<p class="warn">Still empty: ' + gaps.join(' and ') + '.</p>' : ''), buttons: [['Keep editing', ''], ...(!live && cur.e.date && cur.e.date !== today() ? [['Publish, dated today', 'today']] : []), [live ? 'Update site' : 'Publish', 'yes', 'main']] });
     if (a === 'today') { cur.e.date = today(); $('date').value = toIso(cur.e.date); } else if (a !== 'yes') return;
   }
+  if (draft && !priv) {
+    const a = await ask({ title: 'Save this draft publicly?', html: '<p>Private drafts aren’t set up for this sign-in, so the draft would go in a file that’s public on GitHub. It’s already kept on this device.</p>', buttons: [['Cancel', ''], ['Save anyway', 'yes'], ['Set up private drafts', 'setup', 'main']] });
+    if (a === 'setup' ? !(await setup()) : a !== 'yes') return;
+  }
   const me = cur, out = { ...me.e, draft: !!draft, slug: slugNow(), date: me.e.date || (going ? today() : '') }, base = me.base;
   const clean = { title: out.title, slug: out.slug, date: out.date, catchwords: out.catchwords, brief: out.brief, body: out.body, note: out.note, draft: out.draft };
   for (const k in base || {}) if (!(k in clean)) clean[k] = base[k];
-  const send = force => push((draft ? (live ? 'Take off the site: ' : 'Save draft: ') : live ? 'Update essay: ' : 'Publish essay: ') + plain(clean.title), list => {
-    const i = base ? list.findIndex(e => idOf(e) === idOf(base)) : -1;
-    if (list.some((e, n) => n !== i && idOf(e) === clean.slug)) throw new Problem('Another essay already uses this web address. Change it and save again.', 1);
-    if (i > -1 && !force && !same(list[i], base)) throw new Problem('changed', 'moved');
-    if (i > -1) list[i] = clean; else list.unshift(clean);
-    return list;
-  });
+  if (!draft) delete clean.share;
+  const to = draft && priv ? 'pri' : 'pub', from = base ? placeOf(base) : to, key = base && base.share && base.share.k;
+  const checked = (list, force) => { const i = base ? list.findIndex(e => idOf(e) === idOf(base)) : -1; if (i > -1 && !force && !same(list[i], base)) throw new Problem('changed', 'moved'); return i; };
+  const send = async force => {
+    if (from !== to) checked((await pullOne(from)).data.essays, force);
+    await push(to, (draft ? 'Save draft: ' : live ? 'Update essay: ' : 'Publish essay: ') + plain(clean.title), list => {
+      const i = from === to ? checked(list, force) : list.findIndex(e => idOf(e) === idOf(base));
+      if (list.some((e, n) => n !== i && idOf(e) === clean.slug)) throw new Problem('Another essay already uses this web address. Change it and save again.', 1);
+      if (i > -1) list[i] = clean; else list.unshift(clean);
+      return list;
+    });
+    // a link already sent out leads on to the published essay
+    if (!draft && key) await putShared(key, { to: clean.slug });
+    if (from !== to) await push(from, (live ? 'Take off the site: ' : 'Published: ') + plain(clean.title), list => list.filter(e => idOf(e) !== idOf(base)));
+  };
   busy = true; status();
   try {
     try { await send(false); }
@@ -273,8 +335,62 @@ async function save(draft) {
       history.replaceState(null, '', '#/' + me.id); flush();
     }
     toast(draft ? (live ? 'Taken off the site. It’s back in your drafts.' : 'Draft saved') : (live ? 'Updated' : 'Published') + '. It’ll be on the site in a minute or two.');
+    return true;
   } catch (x) { fail(x); }
   finally { busy = false; if (cur) status(); }
+}
+
+/* ---------- private drafts, and sharing one ---------- */
+async function setup() {
+  let a = await ask({ title: 'Set up private drafts', html: '<p>This makes a private repository on your GitHub account called <b>lwsluiter-drafts</b> and moves your saved drafts into it. Published essays stay where they are.</p>', buttons: [['Not now', ''], ['Set up', 'yes', 'main']] });
+  if (a !== 'yes') return false;
+  try {
+    if (!(await findPrivate())) {
+      try { await api('/user/repos', { method: 'POST', body: JSON.stringify({ name: 'lwsluiter-drafts', private: true, description: 'Unpublished essays for lwsluiter.au. Keep private.' }) }, 'https://api.github.com'); }
+      catch (x) { if (![403, 404, 422].includes(x.code)) throw x; }
+    }
+    while (!(await findPrivate())) {
+      a = await ask({ title: 'Two steps on GitHub', html: '<p>Your sign-in can’t do this part by itself.</p><ol><li><a href="https://github.com/new?name=lwsluiter-drafts&amp;visibility=private" target="_blank" rel="noopener">Create the repository</a>. Keep the name, and choose <b>Private</b>. Skip this if you’ve already made it.</li><li><a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Open your key</a>, press Edit, and add <b>lwsluiter-drafts</b> under Repository access.</li></ol>', buttons: [['Later', ''], ['Check again', 'yes', 'main']] });
+      if (a !== 'yes') return false;
+    }
+    await pull(); if (!cur) library(); toast('Your drafts are private now'); return true;
+  } catch (x) { fail(x); return false; }
+}
+let watching = 0;
+async function watch(k, body) {
+  const me = ++watching, path = '/' + await sharedPath(k);
+  for (let i = 0; i < 60 && me === watching; i++) {
+    try { const r = await fetch(path + '?' + Date.now(), { cache: 'no-store' }); if (body ? r.ok && (await r.text()) === body : r.status === 404) { if (me === watching) $('shareSay').textContent = 'Ready to send.'; return; } } catch {}
+    await new Promise(z => setTimeout(z, 4000));
+  }
+}
+async function drawShare() {
+  const sh = cur.base && cur.base.share, now = sh ? await stampOf(cur.e) : '';
+  $('shareNew').hidden = !!sh; $('shareOld').hidden = !sh; $('shareGo').hidden = !!sh; $('shareStop').hidden = !sh; $('shareAgain').hidden = !sh || sh.h === now; $('shareCopy').hidden = !sh;
+  $('shareGo').disabled = $('shareStop').disabled = $('shareAgain').disabled = busy;
+  if (sh) { $('shareUrl').value = linkFor(sh.k); $('shareWhen').textContent = sh.h === now ? 'Readers see the essay as it is now.' : 'You’ve changed the essay since you shared it on ' + sh.at + '. Readers still see that version until you update it.'; }
+}
+async function openShare() {
+  if (busy) return;
+  if (!cur.e.title || !cur.e.body) { toast('The essay needs a title and some text before you share it.'); return; }
+  if (!priv && !(await setup())) return;
+  watching++; $('shareSay').textContent = ''; await drawShare(); $('shareBox').showModal();
+}
+async function share(on) {
+  if (busy) return;
+  if (on && (dirty() || !cur.base || placeOf(cur.base) !== 'pri')) { $('shareSay').textContent = 'Saving the draft…'; if (!(await save(true))) { $('shareSay').textContent = ''; return; } }
+  const me = cur, old = me.base.share, k = old ? old.k : newKey(); let body;
+  busy = true; status(); drawShare(); $('shareSay').textContent = on ? 'Making the shared copy…' : 'Stopping…';
+  try {
+    const e = me.base, copy = on ? Object.fromEntries(FIELDS.filter(f => f !== 'slug').map(f => [f, e[f] || ''])) : null;
+    body = await putShared(k, copy);
+    const share = on ? { k, at: today(), h: await stampOf(e) } : null;
+    await push('pri', (on ? 'Share draft: ' : 'Stop sharing: ') + plain(e.title), l => l.map(x => { if (idOf(x) !== idOf(e)) return x; const y = { ...x }; if (share) y.share = share; else delete y.share; return y; }));
+    if (share) me.base.share = share; else delete me.base.share; delete me.e.share;
+    $('shareSay').textContent = on ? (old ? 'Updating the link. This takes about a minute.' : 'Getting the link ready. This takes about a minute.') : 'The link stops working in a minute or two.';
+    if (on) watch(k, body); else watching++;
+  } catch (x) { $('shareBox').close(); fail(x); }
+  finally { busy = false; if (cur) { status(); drawShare(); } }
 }
 function drop() { const id = cur.id; delete work[id]; keepWork(); cur = null; open(id); }
 
@@ -301,7 +417,7 @@ $('gateForm').onsubmit = async ev => { ev.preventDefault(); const v = $('tok').v
   try { await pull(); store.set('lws-editor.token', v); $('tok').value = ''; route(); } catch (x) { memToken = ''; $('gateMsg').textContent = x.code === 401 ? 'GitHub didn’t recognise that key. Copy it again and retry.' : x.message; } finally { $('gateGo').disabled = false; } };
 $('new').onclick = create;
 $('out').onclick = async () => { const a = await ask({ title: 'Sign out?', html: '<p>Anything not saved stays on this device for when you sign back in.</p>', buttons: [['Stay', ''], ['Sign out', 'yes', 'main']] }); if (a === 'yes') { memToken = ''; store.del('lws-editor.token'); store.del('sveltia-cms.user'); show('gate'); } };
-$('lists').onclick = ev => { const b = ev.target.closest('[data-mv]'); if (!b) return; document.querySelectorAll('[data-mv]').forEach(x => { x.disabled = true; }); move(b.dataset.id, +b.dataset.mv); };
+$('lists').onclick = ev => { if (ev.target.closest('[data-setup]')) { setup(); return; } const b = ev.target.closest('[data-mv]'); if (!b) return; document.querySelectorAll('[data-mv]').forEach(x => { x.disabled = true; }); move(b.dataset.id, +b.dataset.mv); };
 $('tools').onmousedown = ev => { if (ev.target.closest('button')) ev.preventDefault(); };
 $('tools').onclick = ev => { const b = ev.target.closest('[data-c]'); if (!b || b.disabled) return; if (b.dataset.c === 'link') doLink(); else CMDS[b.dataset.c].run(active.chain().focus()).run(); };
 $('linkForm').onsubmit = ev => { ev.preventDefault(); setLink($('linkUrl').value.trim()); };
@@ -325,9 +441,11 @@ $('mDel').onclick = async () => {
   const live = cur.base && !cur.base.draft, me = cur;
   const a = await ask({ title: 'Delete this essay?', html: '<p class="big">' + (ital(me.e.title) || 'Untitled') + '</p><p>' + (live ? 'It’ll come off the site as well.' : me.base ? 'It’ll be removed from your drafts.' : 'It’s only on this device, so it can’t be recovered.') + '</p>', buttons: [['Keep it', ''], ['Delete', 'yes', 'main']] });
   if (a !== 'yes') return;
-  try { if (me.base) await push('Delete essay: ' + plain(me.base.title), l => l.filter(e => idOf(e) !== idOf(me.base))); delete work[me.id]; keepWork(); cur = null; location.hash = ''; toast('Deleted'); } catch (x) { fail(x); }
+  try { if (me.base && me.base.share) await putShared(me.base.share.k, null); if (me.base) await push(placeOf(me.base), 'Delete essay: ' + plain(me.base.title), l => l.filter(e => idOf(e) !== idOf(me.base))); delete work[me.id]; keepWork(); cur = null; location.hash = ''; toast('Deleted'); } catch (x) { fail(x); }
 };
 $('useOther').onclick = drop;
+$('share').onclick = openShare; $('shareGo').onclick = $('shareAgain').onclick = () => share(true); $('shareStop').onclick = () => share(false); $('shareDone').onclick = () => $('shareBox').close();
+$('shareCopy').onclick = async () => { const u = $('shareUrl'); u.select(); try { await navigator.clipboard.writeText(u.value); $('shareCopy').textContent = 'Copied'; setTimeout(() => { $('shareCopy').textContent = 'Copy link'; }, 1800); } catch { $('shareSay').textContent = 'Press Ctrl or ⌘ C to copy it.'; } };
 $('rail').onclick = ev => {
   const h = ev.target.closest('[data-pos]'), a = ev.target.closest('[data-to]'); if (!h && !a) return; ev.preventDefault(); mode('write');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
