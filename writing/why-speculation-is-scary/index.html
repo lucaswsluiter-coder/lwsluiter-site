@@ -98,6 +98,7 @@
   .by p { margin: 0; font-size: 19px; color: var(--muted); } .by p strong { color: var(--ink); font-weight: 600; }
   .by .u { color: var(--ink); border-bottom: 1px solid var(--ox); } .by .u:hover, .by p a:hover strong { color: var(--ox); }
   .by .go { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 20px; font: 500 15px var(--ui); }
+  .swell, nav.main a.swell, .go a.swell { transition: transform .16s ease-out, color .2s ease, border-color .2s ease; }
   .share { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ox); border-radius: 0; padding: 4px 0; cursor: pointer; } .share:hover { color: var(--ox); } .meta .share { margin-left: 16px; } .by .go .share { padding: 0 0 4px; border-bottom-color: var(--rule); } .by .go .share:hover { border-bottom-color: var(--ox); }
   .by .go a { padding-bottom: 4px; border-bottom: 1px solid var(--rule); transition: color .2s ease, border-color .2s ease; } .by .go a:hover { color: var(--ox); border-bottom-color: var(--ox); }
   .by .next { display: block; margin-top: 34px; padding: 22px 24px; background: var(--wash); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; transition: color .2s ease; } .by .next:hover { color: var(--ox); }
@@ -353,6 +354,33 @@ document.addEventListener('click', function (e) {
     c.textContent = label; c.className = 'curtain in';
     setTimeout(function () { location.href = a.href; }, 520);
   });
+  // Links swell as the mouse nears them and nudge their neighbours along, like the Mac Dock. Mouse only, and off for anyone who asks for less motion.
+  if (!still && window.matchMedia('(hover: hover) and (pointer: fine)').matches) (function () {
+    var REACH = 95, GROW = .34, lit = [], x = 0, y = 0, due = 0;
+    function swell() {
+      due = 0; var now = [];
+      [].forEach.call(document.querySelectorAll('nav.main, .go, .meta'), function (g) {
+        var box = g.getBoundingClientRect(); if (y < box.top - 34 || y > box.bottom + 34 || x < box.left - REACH || x > box.right + REACH) return;
+        var row = [].map.call(g.querySelectorAll('a, button'), function (el) {
+          var w = el.offsetWidth, h = el.offsetHeight, l = box.left + el.offsetLeft - g.offsetLeft, t = box.top + el.offsetTop - g.offsetTop;
+          var dx = Math.max(0, Math.abs(x - l - w / 2) - w / 4) / REACH, dy = Math.max(0, Math.abs(y - t - h / 2) - h / 2) / 34, near = Math.max(0, 1 - dx) * Math.max(0, 1 - dy);
+          return { el: el, w: w, l: l, more: w * GROW * near * near * (3 - 2 * near) };
+        });
+        var under = row.reduce(function (n, i) { return n + i.more * Math.min(1, Math.max(0, (x - i.l) / i.w)); }, 0), before = 0;
+        if (row.every(function (i) { return i.more < .3; })) return;
+        row.forEach(function (i) {
+          var move = before + i.more / 2 - under; before += i.more;
+          i.el.classList.add('swell'); i.el.style.transform = 'translateX(' + move.toFixed(2) + 'px) scale(' + (1 + i.more / i.w).toFixed(3) + ')'; now.push(i.el);
+        });
+      });
+      lit.forEach(function (el) { if (now.indexOf(el) < 0) el.style.transform = ''; });
+      lit = now;
+    }
+    function ask() { if (!due) due = requestAnimationFrame(swell); }
+    document.addEventListener('mousemove', function (e) { x = e.clientX; y = e.clientY; ask(); }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', function () { x = y = -999; ask(); });
+    window.addEventListener('scroll', function () { if (lit.length) ask(); }, { passive: true });
+  })();
   // Share: a phone's own share menu, or a copied link on a computer
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-share]'); if (!b) return;
