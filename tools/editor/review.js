@@ -99,7 +99,7 @@ window.LWSReview = function ({ e, id, key, plain }) {
       if (!(await got())) return; post.disabled = true; sent('Sending…');
       try {
         const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ access_key: MAIL, subject: me.n + ' sent back your draft', from_name: 'lwsluiter.au', name: me.n, message: tally() + '. Open them here:\n\n' + await reply(true) + '\n\nIf the link won’t open, copy this whole message into Open a reply on your essays page.' }) });
-        if (!r.ok || !(await r.json()).success) throw 0; sent('Sent. Thank you. If you think of anything else, change it and send again.');
+        if (!r.ok || !(await r.json()).success) throw 0; box.querySelector('.btns button').textContent = 'Close'; sent('Sent. Thank you. If you think of anything else, change it and send again.');
       } catch { sent('That didn’t go through. Press Copy instead and text or email it to me.'); }
       post.disabled = false;
     });
