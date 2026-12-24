@@ -56,6 +56,7 @@ ${arrive}
 <meta name="author" content="Lucas William Sluiter">
 <meta name="generator" content="lwsluiter.au essay builder">
 <link rel="canonical" href="${url}">
+<link rel="alternate" type="application/rss+xml" title="Essays by Lucas William Sluiter" href="/feed.xml">
 <meta property="og:type" content="article">
 <meta property="og:title" content="${attr(title)}">
 <meta property="og:description" content="${attr(desc)}">
@@ -114,6 +115,7 @@ ${arrive}
 <meta name="description" content="${attr(o.desc)}">
 <meta name="author" content="Lucas William Sluiter">
 <link rel="canonical" href="${url}">
+<link rel="alternate" type="application/rss+xml" title="Essays by Lucas William Sluiter" href="/feed.xml">
 <meta property="og:type" content="${o.type || 'website'}">
 <meta property="og:title" content="${attr(o.title)}">
 <meta property="og:description" content="${attr(o.desc)}">
@@ -141,7 +143,7 @@ ${counter}
 }
 const person = { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/', image: SITE + '/headshot.png', jobTitle: 'Law Clerk', alumniOf: { '@type': 'CollegeOrUniversity', name: 'Macquarie University' }, sameAs: ['https://www.linkedin.com/in/lucaswsluiter/'] };
 fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', cls: 'pg-writing', header: headerFor('writing'), main: fx.writing(),
-  title: 'Writing | Lucas William Sluiter', desc: 'Essays on Australian law by Lucas William Sluiter, including regulation, equity, technology, succession and employment.',
+  title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, including artificial intelligence in the courts, family provision and speculative investment.',
   ld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Writing', url: SITE + '/writing/', author: person } }));
 fs.mkdirSync(path.join(root, 'profile'), { recursive: true });
 fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/profile/', cls: 'pg-about', type: 'profile', header: headerFor('about', true), main: fx.about(),
@@ -157,3 +159,9 @@ urls.splice(1, 0, SITE + '/writing/', SITE + '/profile/');
 console.log('built /writing/ and /profile/');
 fs.writeFileSync(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n');
 console.log('sitemap:', urls.length, 'addresses');
+
+// RSS feed, so readers can subscribe
+const items = ESSAYS.map(e => { const u = SITE + '/writing/' + e.s + '/', t = Date.parse(e.d + ' UTC');
+  return '<item><title>' + attr(fx.plain(e.t)) + '</title><link>' + u + '</link><guid isPermaLink="true">' + u + '</guid>' + (isNaN(t) ? '' : '<pubDate>' + new Date(t).toUTCString() + '</pubDate>') + '<description>' + attr(fx.plain(e.brief)) + '</description></item>'; });
+fs.writeFileSync(path.join(root, 'feed.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>\n<title>Lucas William Sluiter</title>\n<link>' + SITE + '/writing/</link>\n<atom:link href="' + SITE + '/feed.xml" rel="self" type="application/rss+xml"/>\n<description>Essays on law, finance and technology.</description>\n<language>en-au</language>\n' + items.join('\n') + '\n</channel></rss>\n');
+console.log('feed:', items.length, 'essays');
