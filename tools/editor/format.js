@@ -61,6 +61,7 @@ export function parseBody(src) {
   for (const chunk of String(src || '').replace(/\r/g, '').split(/\n\s*\n/)) {
     const lines = chunk.split('\n').map(l => l.trim()).filter(Boolean);
     if (!lines.length) continue;
+    const fig = lines.length === 1 && lines[0].match(/^\[\[figure:([\w-]+)\]\]$/); if (fig) { out.push({ type: 'figure', attrs: { name: fig[1] } }); continue; }
     if (lines.length === 1 && /^##\s+/.test(lines[0])) { out.push({ type: 'heading', attrs: { level: 2 }, content: parseInline(lines[0].replace(/^##\s+/, ''), false) }); continue; }
     const kind = KINDS.find(k => lines.every(l => k[1].test(l)));
     if (!kind) { out.push(para(lines.join(' '))); continue; }
@@ -73,6 +74,7 @@ export function writeBody(doc) {
   const text = n => writeInline(n.content).trim(), out = [];
   for (const n of doc.content || []) {
     if (n.type === 'paragraph') out.push(text(n));
+    else if (n.type === 'figure') out.push('[[figure:' + n.attrs.name + ']]');
     else if (n.type === 'heading') { const t = text(n); if (t) out.push('## ' + t); }
     else {
       const rows = (n.content || []).map(c => c.type === 'listItem' ? (c.content || []).map(text).join(' ').trim() : text(c)).filter(Boolean);

@@ -97,3 +97,4 @@ dialog input { display: block; width: 100%; margin-top: 6px; } .btns { display: 
   input, textarea { font-size: 16px; } .pair { grid-template-columns: minmax(0, 1fr); gap: 6px; } .top.desk { display: contents; } #tools { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); } #look { height: calc(100vh - 106px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#body .figcard { padding: 18px 20px; background: var(--wash); border-top: 1px solid var(--ink); font: 500 14px/1.5 var(--ui); color: var(--muted); cursor: grab; } #body .figcard.ProseMirror-selectednode { outline: 2px solid var(--ox); }
