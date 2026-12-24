@@ -38,6 +38,7 @@
       var f = new Function('ESSAYS', 'HEAD', 'BODY', cut('/*<pure>*/', '/*</pure>*/') + '; return { essay: essay, norm: norm, plain: plain };')([], '', '');
       var v = document.getElementById('view'), n = f.norm(e); v.innerHTML = f.essay(n);
       v.querySelector('.crumb').textContent = 'Draft for comment. Not published, so please don’t pass it on.';
+      [].forEach.call(v.querySelectorAll('[data-share]'), function (b) { b.remove(); });
       if (!e.brief) v.querySelector('.brief').remove();
       var by = v.querySelector('.by'), t = f.plain(n.t), p = document.createElement('p'), go = document.createElement('div'), a = document.createElement('a');
       p.textContent = 'Thank you for reading. Comments are welcome, and the paragraph numbers are there to point to.'; go.className = 'go';

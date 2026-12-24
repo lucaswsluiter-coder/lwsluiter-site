@@ -103,6 +103,7 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
   .by p { margin: 0; font-size: 19px; color: var(--muted); } .by p strong { color: var(--ink); font-weight: 600; }
   .by .follow { margin-top: 14px; } .by .follow a { color: var(--ink); border-bottom: 1px solid var(--ox); } .by .follow a:hover { color: var(--ox); }
   .by .go { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 20px; font: 500 15px var(--ui); }
+  .share { font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--ox); border-radius: 0; padding: 4px 0; cursor: pointer; } .share:hover { color: var(--ox); } .meta .share { margin-left: 16px; } .by .go .share { padding: 0 0 4px; border-bottom-color: var(--rule); } .by .go .share:hover { border-bottom-color: var(--ox); }
   .by .go a { padding-bottom: 4px; border-bottom: 1px solid var(--rule); transition: color .2s ease, border-color .2s ease; } .by .go a:hover { color: var(--ox); border-bottom-color: var(--ox); }
   .by .next { display: block; margin-top: 34px; padding: 22px 24px; background: var(--wash); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; transition: color .2s ease; } .by .next:hover { color: var(--ox); }
   .by .next span { display: block; margin-bottom: 6px; font: 500 13.5px var(--ui); letter-spacing: 0; color: var(--muted); }
@@ -298,7 +299,7 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
   @page { margin: 20mm 22mm; @top-left { content: ""; } @top-right { content: ""; } @bottom-left { content: ""; } @bottom-right { content: ""; } }
   @media print {
     html, body { background: #fff !important; color: #000; font-size: 11.5pt; }
-    header.site, footer, .curtain, .toast, .crumb, .by, .skip, nav { display: none !important; }
+    header.site, footer, .curtain, .toast, .crumb, .by, .skip, .share, nav { display: none !important; }
     main { opacity: 1 !important; }
     .wrap { max-width: none; padding: 0; }
     .essay, article.essay { padding: 0 !important; }
@@ -371,14 +372,15 @@ function paras(p) {
       }).join('') + '</div>') + '</li>';
   }).join('');
 }
+function share(e) { return '<button class="share" type="button" data-share="https://lwsluiter.au/writing/' + e.s + '/" data-title="' + esc(plain(e.t)) + '">Share</button>'; }
 function essay(e) {
-  return '<div class="wrap"><article class="essay"><div class="crumb"><a href="/writing/">Writing</a> / ' + esc(e.d) + '</div><h1>' + ital(e.t) + '</h1>' + catchwords(e.c) + '<div class="meta">By Lucas W. Sluiter. ' + esc(e.m) + '.</div>' +
+  return '<div class="wrap"><article class="essay"><div class="crumb"><a href="/writing/">Writing</a> / ' + esc(e.d) + '</div><h1>' + ital(e.t) + '</h1>' + catchwords(e.c) + '<div class="meta">By Lucas W. Sluiter. ' + esc(e.m) + '.' + share(e) + '</div>' +
     '<div class="brief"><h2>The argument in brief</h2><p>' + ital(e.brief) + '</p></div>' +
     '<ol class="paras">' + paras(e.p) + '</ol>' +
-    (function () { var i = ESSAYS.indexOf(e), nx = i > -1 ? ESSAYS[i + 1] : null, u = encodeURIComponent('https://lwsluiter.au/writing/' + e.s + '/');
+    (function () { var i = ESSAYS.indexOf(e), nx = i > -1 ? ESSAYS[i + 1] : null;
       return '<div class="by"><p><strong>Lucas W. Sluiter</strong> is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, with an interest in commercial disputes and finance.</p>' +
         '<p class="follow">If you’d like to read the next one, <a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">follow me on LinkedIn</a> or <a href="/feed.xml">subscribe by RSS</a>.</p>' +
-        '<div class="go"><a href="/profile/">Profile</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=' + u + '" target="_blank" rel="noopener">Share on LinkedIn</a><a href="/writing/">All writing</a><a href="#print" onclick="window.print(); return false;">Print</a></div>' +
+        '<div class="go"><a href="/profile/">Profile</a>' + share(e) + '<a href="/writing/">All writing</a><a href="#print" onclick="window.print(); return false;">Print</a></div>' +
         (nx ? '<a class="next" href="/writing/' + nx.s + '/"><span>Next essay</span>' + ital(nx.t) + '</a>' : '') + '</div>'; })() +
     (e.note ? '<p class="end">' + esc(e.note) + '</p>' : '') + '</article></div>';
 }
@@ -538,6 +540,14 @@ document.addEventListener('click', function (e) {
     try { sessionStorage.setItem('curtain', label); } catch (x) {}
     c.textContent = label; c.className = 'curtain in';
     setTimeout(function () { location.href = a.href; }, 520);
+  });
+  // Share: a phone's own share menu, or a copied link on a computer
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-share]'); if (!b) return;
+    var url = b.getAttribute('data-share'), title = b.getAttribute('data-title');
+    var say = function (m) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2200); };
+    var copy = function () { try { navigator.clipboard.writeText(url).then(function () { say('Link copied'); }, function () { window.prompt('Copy this link', url); }); } catch (x) { window.prompt('Copy this link', url); } };
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) navigator.share({ title: title, url: url }).catch(function (x) { if (!x || x.name !== 'AbortError') copy(); }); else copy();
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) { c.className = 'curtain'; d.classList.remove('arriving'); } });
 })();
