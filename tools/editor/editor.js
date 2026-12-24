@@ -1,0 +1,346 @@
+// The writing desk at /admin. Built into /admin/editor.js with: cd tools/editor && npm install && npm run build
+import { Editor, Extension } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { EditorState } from '@tiptap/pm/state';
+import Document from '@tiptap/extension-document';
+import Typography from '@tiptap/extension-typography';
+import { Placeholder } from '@tiptap/extensions';
+import { parseBody, writeBody, inlineDoc, writeInlineDoc, cleanPaste } from './format.js';
+
+const API = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-site', FILE = 'data/essays.json', SITE = 'lwsluiter.au/writing/';
+const FIELDS = ['title', 'slug', 'date', 'catchwords', 'brief', 'body', 'note'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- storage on this device ---------- */
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem(k); } catch {} } };
+const json = s => { try { return JSON.parse(s); } catch { return null; } };
+let memToken = '';
+// the old editor's sign-in works here too
+const token = () => memToken || store.get('lws-editor.token') || (json(store.get('sveltia-cms.user')) || {}).token || '';
+// work = { id: { e: the essay as it stands here, base: the saved version it started from (or null), at } }
+let work = json(store.get('lws-editor.work')) || {};
+const keepWork = () => store.set('lws-editor.work', JSON.stringify(work));
+
+/* ---------- essays ---------- */
+const plain = s => String(s || '').replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\([^)]*\)/g, '$1').replace(/\*/g, '');
+const slugOf = t => plain(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+const suggest = t => { const p = plain(t), head = p.split(/:\s/)[0]; return slugOf(head.length > 8 ? head : p).split('-').slice(0, 9).join('-'); };
+const idOf = e => slugOf(e.slug || e.title || 'essay');
+const same = (a, b) => !!a && !!b && FIELDS.every(k => (a[k] || '') === (b[k] || '')) && !!a.draft === !!b.draft;
+const words = s => (String(s || '').match(/\S+/g) || []).filter(w => /[^#>*-]/.test(w)).length;
+const minutes = n => Math.max(1, Math.round(n / 220)) + ' minute read';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const toIso = s => { const m = /^(\d{1,2}) (\w+) (\d{4})$/.exec(String(s).trim()), n = m ? MONTHS.indexOf(m[2]) : -1; return n < 0 ? '' : m[3] + '-' + String(n + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0'); };
+const fromIso = s => { const [y, m, d] = s.split('-'); return +d + ' ' + MONTHS[m - 1] + ' ' + y; };
+const today = () => { const d = new Date(); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
+const ital = s => esc(s).replace(/\*\*/g, '').replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+/* ---------- GitHub ---------- */
+class Problem extends Error { constructor(m, code) { super(m); this.code = code; } }
+async function api(path, opt = {}) {
+  let r;
+  try { r = await fetch(API + path, { cache: 'no-store', ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token(), ...(opt.headers || {}) } }); }
+  catch { throw new Problem('Couldn’t reach GitHub. Check your connection and try again. Your work is safe on this device.', 0); }
+  if (r.ok) return r.json();
+  if (r.status === 401) throw new Problem('Your sign-in has expired. Sign in again to carry on. Your work is safe on this device.', 401);
+  if (r.status === 403 || r.status === 404) throw new Problem('GitHub refused. This sign-in may not have permission to change the site’s files.', 403);
+  throw new Problem('GitHub returned an error (' + r.status + '). Your work is safe on this device. Try again in a minute.', r.status);
+}
+const b64 = s => { const u = new TextEncoder().encode(s); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o); };
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+let essays = [];
+async function pull() { const f = await api('/contents/' + FILE + '?ref=main'); const data = JSON.parse(unb64(f.content)); data.essays = data.essays || []; essays = data.essays; return { data, sha: f.sha }; }
+// change(list) edits the freshest list, so other essays are never overwritten
+async function push(message, change) {
+  for (let go = 0; ; go++) {
+    const { data, sha } = await pull(), next = change(data.essays.slice());
+    try {
+      await api('/contents/' + FILE, { method: 'PUT', body: JSON.stringify({ message, branch: 'main', sha, content: b64(JSON.stringify({ ...data, essays: next }, null, 2) + '\n') }) });
+      essays = next; return;
+    } catch (x) { if ((x.code === 409 || x.code === 422) && go < 2) continue; throw x; }
+  }
+}
+
+/* ---------- small interface pieces ---------- */
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4200); }
+function ask({ title, html, buttons }) {
+  return new Promise(res => {
+    const d = $('ask'); $('askTitle').textContent = title; $('askBody').innerHTML = html;
+    $('askBtns').replaceChildren(...buttons.map(([label, value, cls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || 'quiet'); b.textContent = label; b.onclick = () => { d.returnValue = value; d.close(value); }; return b; }));
+    d.returnValue = ''; d.onclose = () => res(d.returnValue); d.showModal();
+  });
+}
+const fail = x => { if (x.code === 401) { flush(); show('gate'); $('gateMsg').textContent = x.message; } else ask({ title: 'That didn’t go through', html: '<p>' + esc(x.message) + '</p>', buttons: [['OK', 'ok', 'main']] }); };
+function show(v) { ['gate', 'home', 'desk'].forEach(k => { $(k).hidden = k !== v; }); document.body.dataset.view = v; }
+
+/* ---------- library ---------- */
+function library() {
+  const rows = essays.map((e, n) => ({ id: idOf(e), e: work[idOf(e)] ? work[idOf(e)].e : e, saved: e, n, dirty: !!work[idOf(e)] }));
+  const fresh = Object.keys(work).filter(id => !rows.some(r => r.id === id)).map(id => ({ id, e: work[id].e, saved: null, dirty: true }));
+  const row = r => {
+    const w = words(r.e.body), bits = [r.e.date, w ? w.toLocaleString() + ' words' : 'Nothing written yet'].filter(Boolean);
+    return '<li><a href="#/' + r.id + '"><span class="t">' + (ital(r.e.title) || 'Untitled') + '</span><span class="m">' + bits.map(esc).join(' · ') + (r.dirty ? ' · <b>' + (r.saved ? 'Unsaved changes on this device' : 'Only on this device') + '</b>' : '') + '</span></a>' +
+      (r.live ? '<span class="mv"><button type="button" data-mv="-1" data-id="' + r.id + '" aria-label="Move up" title="Move up"' + (r.first ? ' disabled' : '') + '>↑</button><button type="button" data-mv="1" data-id="' + r.id + '" aria-label="Move down" title="Move down"' + (r.last ? ' disabled' : '') + '>↓</button></span>' : '') + '</li>';
+  };
+  const live = rows.filter(r => !r.saved.draft); live.forEach((r, i) => { r.live = true; r.first = !i; r.last = i === live.length - 1; });
+  const drafts = [...fresh, ...rows.filter(r => r.saved.draft)];
+  $('lists').innerHTML =
+    '<section><h2>Drafts</h2>' + (drafts.length ? '<ul>' + drafts.map(row).join('') + '</ul>' : '<p class="none">No drafts. Start one with New essay.</p>') +
+    (rows.some(r => r.saved.draft) ? '<p class="aside">Drafts you’ve saved don’t appear on the site, but the file they’re kept in is public on GitHub.</p>' : '') + '</section>' +
+    '<section><h2>On the site</h2>' + (live.length ? '<ul>' + live.map(row).join('') + '</ul>' : '<p class="none">Nothing published yet.</p>') + '</section>';
+}
+async function move(id, by) {
+  try {
+    await push('Reorder essays', list => {
+      const i = list.findIndex(e => idOf(e) === id); let j = i + by;
+      while (list[j] && list[j].draft) j += by;
+      if (i > -1 && list[j]) [list[i], list[j]] = [list[j], list[i]];
+      return list;
+    });
+    library(); const b = document.querySelector('[data-id="' + id + '"][data-mv="' + by + '"]'); if (b) b.focus();
+  } catch (x) { library(); fail(x); }
+}
+
+/* ---------- the desk ---------- */
+let cur = null, title, brief, body, active, loading = false, busy = false, first = {};
+const Next = Extension.create({ name: 'next', addOptions: () => ({ go: null }), addKeyboardShortcuts() { return { Enter: () => { this.options.go(); return true; } }; } });
+const quotes = Typography.configure(Object.fromEntries(['emDash', 'ellipsis', 'leftArrow', 'rightArrow', 'copyright', 'trademark', 'servicemark', 'registeredTrademark', 'oneHalf', 'plusMinus', 'notEqual', 'laquo', 'raquo', 'multiplication', 'superscriptTwo', 'superscriptThree', 'oneQuarter', 'threeQuarters'].map(k => [k, false])));
+const linkOpt = { openOnClick: false, autolink: false, linkOnPaste: true, protocols: ['mailto'], HTMLAttributes: { target: null, rel: null } };
+const off = { strike: false, code: false, codeBlock: false, horizontalRule: false, hardBreak: false, underline: false };
+function make(el, label, hint, oneLine, go) {
+  const ed = new Editor({
+    element: el,
+    extensions: oneLine
+      ? [Document.extend({ content: 'paragraph' }), StarterKit.configure({ ...off, document: false, heading: false, blockquote: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, trailingNode: false, dropcursor: false, link: linkOpt }), quotes, Placeholder.configure({ placeholder: hint }), Next.configure({ go })]
+      : [StarterKit.configure({ ...off, heading: { levels: [2] }, link: linkOpt }).extend({
+          addExtensions() { return this.parent().map(x => x.name === 'heading' ? x.extend({ marks: 'italic link' }) : x.name === 'listItem' ? x.extend({ content: 'paragraph' }) : x.name === 'blockquote' ? x.extend({ content: 'paragraph+' }) : x); }
+        }), quotes, Placeholder.configure({ placeholder: hint })],
+    editorProps: {
+      attributes: { 'aria-label': label, role: 'textbox', 'aria-multiline': String(!oneLine), spellcheck: 'true', lang: 'en-AU' },
+      transformPastedHTML: h => cleanPaste(h, oneLine), transformPastedText: t => oneLine ? t.replace(/\s+/g, ' ') : t
+    },
+    onFocus: () => { active = ed; tools(); }, onSelectionUpdate: tools, onTransaction: tools, onUpdate: () => changed()
+  });
+  return ed;
+}
+function put(ed, doc) { ed.commands.setContent(doc, { emitUpdate: false }); ed.view.updateState(EditorState.create({ doc: ed.state.doc, plugins: ed.state.plugins })); /* undo starts afresh with each essay */ }
+
+// moves the cursor at once (Tiptap's own focus waits a frame, long enough to lose a fast keystroke)
+function focus(ed, at) { ed.commands.setTextSelection(at === 'start' ? 0 : ed.state.doc.content.size); ed.view.focus(); }
+let area = '', points = [];
+function drawPoints() {
+  $('points').replaceChildren(...points.map((p, i) => { const s = document.createElement('span'); s.className = 'chip'; s.append(p); const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', 'Remove ' + p); b.onclick = () => { points.splice(i, 1); drawPoints(); changed(); $('point').focus(); }; s.append(b); return s; }));
+}
+function addPoint() { const v = $('point').value.split(/\s+[–—-]\s+|;/).map(x => x.trim()).filter(Boolean); if (!v.length) return false; points.push(...v); $('point').value = ''; drawPoints(); changed(); return true; }
+const catchText = () => [area.trim(), ...points].filter(Boolean).join(' – ');
+
+function open(id) {
+  const saved = essays.find(e => idOf(e) === id) || null, w = work[id];
+  if (!saved && !w) { location.hash = ''; return; }
+  const e = { ...(w ? w.e : saved) };
+  cur = { id, e, base: w ? w.base : { ...saved } };
+  loading = true; show('desk'); mode('write');
+  put(title, inlineDoc(e.title)); put(brief, inlineDoc(e.brief)); put(body, parseBody(e.body));
+  const parts = String(e.catchwords || '').split(/\s+[–—-]\s+/).map(x => x.trim()).filter(Boolean);
+  area = parts[0] || ''; points = parts.slice(1); $('area').value = area; $('point').value = ''; drawPoints();
+  // opening an essay never counts as changing it, whatever its spacing
+  first = { title: writeInlineDoc(title.getJSON()), brief: writeInlineDoc(brief.getJSON()), body: writeBody(body.getJSON()), catchwords: catchText(), was: { ...e } };
+  $('date').value = toIso(e.date); $('dateSay').textContent = e.date && !toIso(e.date) ? 'Shown as “' + e.date + '”' : '';
+  $('slug').value = e.slug || ''; $('note').value = e.note || ''; grow($('note'));
+  loading = false; active = body; status(); outline(); tools(); $('otherBar').hidden = !(w && saved && !same(saved, w.base) && !same(saved, w.e));
+  window.scrollTo(0, 0);
+  if (!w && !saved.title || !e.title) focus(title);
+}
+function changed() {
+  if (loading || !cur) return;
+  const now = { title: writeInlineDoc(title.getJSON()), brief: writeInlineDoc(brief.getJSON()), body: writeBody(body.getJSON()), catchwords: catchText() };
+  for (const k in now) cur.e[k] = now[k] === first[k] ? first.was[k] || '' : now[k];
+  cur.e.note = $('note').value.trim(); cur.e.slug = slugOf($('slug').value);
+  later(); status(); outline();
+}
+let t; const later = () => { clearTimeout(t); t = setTimeout(flush, 350); };
+function flush() {
+  clearTimeout(t); if (!cur) return;
+  const blank = !cur.base && !FIELDS.some(k => k !== 'date' && cur.e[k]);
+  if ((cur.base && same(cur.e, cur.base)) || blank) delete work[cur.id]; else work[cur.id] = { e: cur.e, base: cur.base, at: Date.now() };
+  if (!keepWork()) $('state').textContent = 'This browser won’t keep a copy. Save before you leave.';
+}
+const dirty = () => cur && !(cur.base && same(cur.e, cur.base));
+function status() {
+  const live = cur.base && !cur.base.draft, d = dirty();
+  $('state').textContent = busy ? 'Saving…' : live ? (d ? 'Changes not on the site yet' : 'On the site') : d ? 'Kept on this device' : 'Draft saved';
+  $('state').dataset.s = d ? 'open' : 'done';
+  $('save').hidden = !!live; $('save').disabled = busy || !d; $('pub').textContent = live ? 'Update site' : 'Publish'; $('pub').disabled = busy || (live && !d);
+  $('mHide').hidden = !live; $('mUndo').hidden = !(d && cur.base); $('mView').hidden = !live;
+  if (live) $('mView').href = '/writing/' + idOf(cur.base) + '/';
+  const n = words(cur.e.body); $('count').textContent = n.toLocaleString() + ' words · ' + minutes(n);
+  $('slug').placeholder = suggest(cur.e.title) || 'set-from-the-title';
+  const moved = live && $('slug').value && slugOf($('slug').value) !== idOf(cur.base);
+  $('slugSay').textContent = moved ? 'This essay is already published. Changing its address breaks any link you’ve shared.' : clash() ? 'Another essay already uses this address.' : '';
+}
+const slugNow = () => slugOf(cur.e.slug) || (cur.base && !cur.base.draft ? idOf(cur.base) : suggest(cur.e.title));
+const clash = () => { const s = slugNow(); return !!s && essays.some(e => idOf(e) === s && !(cur.base && idOf(e) === idOf(cur.base))); };
+
+/* parts list beside the page */
+function outline() {
+  const done = { pTitle: cur.e.title, pCatch: cur.e.catchwords, pBrief: cur.e.brief, pBody: cur.e.body, pNote: cur.e.note, pDetails: cur.e.date };
+  document.querySelectorAll('#rail a[data-to]').forEach(a => a.classList.toggle('done', !!done[a.dataset.to]));
+  const hs = []; body.state.doc.forEach((n, pos) => { if (n.type.name === 'heading' && n.textContent.trim()) hs.push([n.textContent, pos]); });
+  const html = hs.map(h => '<li><button type="button" data-pos="' + h[1] + '">' + esc(h[0]) + '</button></li>').join('');
+  if ($('heads').innerHTML !== html) $('heads').innerHTML = html;
+}
+
+/* ---------- formatting tools ---------- */
+const CMDS = {
+  undo: { run: c => c.undo(), can: e => e.can().undo() }, redo: { run: c => c.redo(), can: e => e.can().redo() },
+  bold: { run: c => c.toggleBold(), on: e => e.isActive('bold') }, italic: { run: c => c.toggleItalic(), on: e => e.isActive('italic') },
+  heading: { run: c => c.toggleHeading({ level: 2 }), on: e => e.isActive('heading'), big: 1 }, quote: { run: c => c.toggleBlockquote(), on: e => e.isActive('blockquote'), big: 1 },
+  bullets: { run: c => c.toggleBulletList(), on: e => e.isActive('bulletList'), big: 1 }, numbers: { run: c => c.toggleOrderedList(), on: e => e.isActive('orderedList'), big: 1 },
+  clear: { run: c => c.unsetAllMarks().clearNodes() }
+};
+function tools() {
+  if (!active || !body) return;
+  const oneLine = active !== body;
+  document.querySelectorAll('#tools [data-c]').forEach(b => {
+    const k = b.dataset.c, c = CMDS[k], link = k === 'link';
+    b.disabled = (active === title && (link || k === 'bold')) || (oneLine && (k === 'clear' || !!(c && c.big))) || (c && c.can ? !c.can(active) : false) || (k === 'bold' && active.isActive('heading'));
+    if (link || (c && c.on)) b.setAttribute('aria-pressed', String(link ? active.isActive('link') : !!c.on(active)));
+  });
+}
+function doLink() {
+  if (active === title) return;
+  const d = $('linkBox'); $('linkUrl').value = active.getAttributes('link').href || ''; $('linkOff').hidden = !active.isActive('link');
+  $('linkMsg').textContent = active.state.selection.empty && !active.isActive('link') ? 'Nothing is selected, so the address itself will be added.' : '';
+  d.showModal(); $('linkUrl').select();
+}
+function setLink(v) {
+  $('linkBox').close(); const c = active.chain().focus().extendMarkRange('link');
+  if (!v) { c.unsetLink().run(); return; }
+  if (!/^(https?:\/\/|mailto:)/i.test(v)) v = v.includes('@') && !v.includes('/') ? 'mailto:' + v : 'https://' + v;
+  if (active.state.selection.empty && !active.isActive('link')) active.chain().focus().insertContent({ type: 'text', text: v.replace(/^mailto:/, ''), marks: [{ type: 'link', attrs: { href: v } }] }).run();
+  else c.setLink({ href: v }).run();
+}
+
+/* ---------- preview: the site's own page, drawn with the site's own code ---------- */
+function mode(m) {
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  $('sheet').hidden = $('tools').hidden = m !== 'write'; $('look').hidden = m === 'write';
+  if (m === 'write') return;
+  window.PREVIEW = { ...cur.e, date: cur.e.date || today() };
+  $('look').src = '/admin/preview.html?' + Date.now();
+}
+
+/* ---------- saving ---------- */
+async function save(draft) {
+  if (busy) return; if ($('point').value.trim()) addPoint(); flush();
+  const going = !draft, live = cur.base && !cur.base.draft;
+  if (!cur.e.title) { toast('Give the essay a title first.'); focus(title); return; }
+  if (clash()) { toast('Another essay already uses this web address. Change it first.'); $('slug').focus(); return; }
+  if (going) {
+    const gaps = [!cur.e.body && 'the essay itself', !cur.e.brief && 'the argument in brief', !cur.e.catchwords && 'catchwords'].filter(Boolean);
+    if (!cur.e.body) { toast('There’s nothing in the essay yet.'); focus(body); return; }
+    const a = await ask({ title: live ? 'Update this essay on the site?' : 'Publish this essay?', html: '<p class="big">' + ital(cur.e.title) + '</p><p>' + (live ? 'The new version replaces the one at ' : 'Anyone will be able to read it at ') + '<b>' + esc(SITE + slugNow()) + '</b>, dated ' + esc(cur.e.date || today()) + '.</p>' + (gaps.length ? '<p class="warn">Still empty: ' + gaps.join(' and ') + '.</p>' : ''), buttons: [['Keep editing', ''], ...(!live && cur.e.date && cur.e.date !== today() ? [['Publish, dated today', 'today']] : []), [live ? 'Update site' : 'Publish', 'yes', 'main']] });
+    if (a === 'today') { cur.e.date = today(); $('date').value = toIso(cur.e.date); } else if (a !== 'yes') return;
+  }
+  const me = cur, out = { ...me.e, draft: !!draft, slug: slugNow(), date: me.e.date || (going ? today() : '') }, base = me.base;
+  const clean = { title: out.title, slug: out.slug, date: out.date, catchwords: out.catchwords, brief: out.brief, body: out.body, note: out.note, draft: out.draft };
+  for (const k in base || {}) if (!(k in clean)) clean[k] = base[k];
+  const send = force => push((draft ? (live ? 'Take off the site: ' : 'Save draft: ') : live ? 'Update essay: ' : 'Publish essay: ') + plain(clean.title), list => {
+    const i = base ? list.findIndex(e => idOf(e) === idOf(base)) : -1;
+    if (list.some((e, n) => n !== i && idOf(e) === clean.slug)) throw new Problem('Another essay already uses this web address. Change it and save again.', 1);
+    if (i > -1 && !force && !same(list[i], base)) throw new Problem('changed', 'moved');
+    if (i > -1) list[i] = clean; else list.unshift(clean);
+    return list;
+  });
+  busy = true; status();
+  try {
+    try { await send(false); }
+    catch (x) {
+      if (x.code !== 'moved') throw x;
+      const a = await ask({ title: 'This essay was changed somewhere else', html: '<p>The saved version has changed since you started on this one. Which do you want to keep?</p>', buttons: [['Cancel', ''], ['Use the other version', 'theirs'], ['Keep mine', 'mine', 'main']] });
+      if (a === 'theirs') { busy = false; drop(); return; }
+      if (a !== 'mine') return;
+      await send(true);
+    }
+    const typed = cur === me ? { ...me.e } : null, before = { ...out, slug: typed && typed.slug, date: typed && typed.date, draft: typed && typed.draft };
+    delete work[me.id]; keepWork();
+    if (cur === me) {
+      const still = same(typed, before);
+      me.id = clean.slug; me.base = { ...clean }; me.e = still ? { ...clean } : { ...typed, slug: typed.slug || clean.slug, date: typed.date || clean.date, draft: clean.draft };
+      $('slug').value = me.e.slug; $('date').value = toIso(me.e.date); $('otherBar').hidden = true;
+      history.replaceState(null, '', '#/' + me.id); flush();
+    }
+    toast(draft ? (live ? 'Taken off the site. It’s back in your drafts.' : 'Draft saved') : (live ? 'Updated' : 'Published') + '. It’ll be on the site in a minute or two.');
+  } catch (x) { fail(x); }
+  finally { busy = false; if (cur) status(); }
+}
+function drop() { const id = cur.id; delete work[id]; keepWork(); cur = null; open(id); }
+
+/* ---------- wiring ---------- */
+function route() {
+  const id = decodeURIComponent((location.hash.match(/^#\/(.+)/) || [])[1] || '');
+  if (cur && cur.id !== id) { flush(); cur = null; }
+  if (!id) { show('home'); library(); window.scrollTo(0, 0); } else if (!cur) open(id);
+}
+function create() { const id = 'new-' + Date.now().toString(36); work[id] = { e: { title: '', slug: '', date: today(), catchwords: '', brief: '', body: '', note: '', draft: true }, base: null, at: Date.now() }; location.hash = '#/' + id; }
+const grow = a => { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2 + 'px'; };
+async function start() {
+  if (!token()) { show('gate'); return; }
+  try { await pull(); } catch (x) { show('gate'); $('gateMsg').textContent = x.message; return; }
+  // anything kept here that matches what's saved is finished with
+  for (const id in work) { const s = essays.find(e => idOf(e) === id); if (s && same(s, work[id].e)) delete work[id]; } keepWork();
+  route();
+}
+title = make($('title'), 'Title', 'Title', true, () => $('area').focus());
+brief = make($('brief'), 'The argument in brief', 'Two or three sentences setting out what the essay argues.', true, () => focus(body, 'start'));
+body = make($('body'), 'Essay', 'Start writing, or paste from Word or Google Docs.', false);
+
+$('gateForm').onsubmit = async ev => { ev.preventDefault(); const v = $('tok').value.trim(); if (!v) return; memToken = v; $('gateMsg').textContent = ''; $('gateGo').disabled = true;
+  try { await pull(); store.set('lws-editor.token', v); $('tok').value = ''; route(); } catch (x) { memToken = ''; $('gateMsg').textContent = x.code === 401 ? 'GitHub didn’t recognise that key. Copy it again and retry.' : x.message; } finally { $('gateGo').disabled = false; } };
+$('new').onclick = create;
+$('out').onclick = async () => { const a = await ask({ title: 'Sign out?', html: '<p>Anything not saved stays on this device for when you sign back in.</p>', buttons: [['Stay', ''], ['Sign out', 'yes', 'main']] }); if (a === 'yes') { memToken = ''; store.del('lws-editor.token'); store.del('sveltia-cms.user'); show('gate'); } };
+$('lists').onclick = ev => { const b = ev.target.closest('[data-mv]'); if (!b) return; document.querySelectorAll('[data-mv]').forEach(x => { x.disabled = true; }); move(b.dataset.id, +b.dataset.mv); };
+$('tools').onmousedown = ev => { if (ev.target.closest('button')) ev.preventDefault(); };
+$('tools').onclick = ev => { const b = ev.target.closest('[data-c]'); if (!b || b.disabled) return; if (b.dataset.c === 'link') doLink(); else CMDS[b.dataset.c].run(active.chain().focus()).run(); };
+$('linkForm').onsubmit = ev => { ev.preventDefault(); setLink($('linkUrl').value.trim()); };
+$('linkOff').onclick = () => setLink(''); $('linkNo').onclick = () => $('linkBox').close();
+$('modes').onclick = ev => { const b = ev.target.closest('button'); if (b) mode(b.dataset.m); };
+$('area').oninput = ev => { area = ev.target.value.toUpperCase().replace(/\s[–—-]\s/g, ' '); changed(); };
+$('area').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('point').focus(); } };
+$('point').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); if (!addPoint()) focus(brief); } else if (ev.key === 'Backspace' && !ev.target.value && points.length) { points.pop(); drawPoints(); changed(); } };
+$('point').onblur = addPoint;
+$('note').oninput = ev => { grow(ev.target); changed(); };
+$('date').onchange = ev => { if (!ev.target.value) return; cur.e.date = fromIso(ev.target.value); $('dateSay').textContent = ''; changed(); };
+$('todayBtn').onclick = () => { cur.e.date = today(); $('date').value = toIso(cur.e.date); $('dateSay').textContent = ''; changed(); };
+$('slug').oninput = changed; $('slug').onblur = ev => { ev.target.value = slugOf(ev.target.value); };
+$('save').onclick = () => save(true); $('pub').onclick = () => save(false);
+$('menuBtn').onclick = ev => { ev.stopPropagation(); const o = $('menu').hidden; $('menu').hidden = !o; $('menuBtn').setAttribute('aria-expanded', String(o)); };
+const shut = () => { $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false'); };
+document.addEventListener('click', shut);
+$('mHide').onclick = async () => { const a = await ask({ title: 'Take this essay off the site?', html: '<p>It goes back to your drafts, and links to it stop working until you publish it again.</p>', buttons: [['Keep it up', ''], ['Take it off', 'yes', 'main']] }); if (a === 'yes') save(true); };
+$('mUndo').onclick = async () => { const a = await ask({ title: 'Discard your changes?', html: '<p>The essay goes back to the last saved version.</p>', buttons: [['Keep them', ''], ['Discard', 'yes', 'main']] }); if (a === 'yes') drop(); };
+$('mDel').onclick = async () => {
+  const live = cur.base && !cur.base.draft, me = cur;
+  const a = await ask({ title: 'Delete this essay?', html: '<p class="big">' + (ital(me.e.title) || 'Untitled') + '</p><p>' + (live ? 'It’ll come off the site as well.' : me.base ? 'It’ll be removed from your drafts.' : 'It’s only on this device, so it can’t be recovered.') + '</p>', buttons: [['Keep it', ''], ['Delete', 'yes', 'main']] });
+  if (a !== 'yes') return;
+  try { if (me.base) await push('Delete essay: ' + plain(me.base.title), l => l.filter(e => idOf(e) !== idOf(me.base))); delete work[me.id]; keepWork(); cur = null; location.hash = ''; toast('Deleted'); } catch (x) { fail(x); }
+};
+$('useOther').onclick = drop;
+$('rail').onclick = ev => {
+  const h = ev.target.closest('[data-pos]'), a = ev.target.closest('[data-to]'); if (!h && !a) return; ev.preventDefault(); mode('write');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if (h) { const n = body.view.nodeDOM(+h.dataset.pos); if (n) n.scrollIntoView({ behavior: calm, block: 'start' }); return; }
+  $(a.dataset.to).scrollIntoView({ behavior: calm, block: 'start' });
+  const f = { pTitle: title, pBrief: brief, pBody: body }[a.dataset.to]; if (f) focus(f); else $({ pCatch: 'area', pNote: 'note', pDetails: 'date' }[a.dataset.to]).focus({ preventScroll: true });
+};
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') shut();
+  if (!cur || !(ev.metaKey || ev.ctrlKey) || document.querySelector('dialog[open]')) return;
+  if (ev.key === 's') { ev.preventDefault(); if (!$('save').hidden) { if (dirty()) save(true); } else if (dirty()) save(false); }
+  if (ev.key === 'k') { ev.preventDefault(); doLink(); }
+});
+window.addEventListener('hashchange', route);
+window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+start();

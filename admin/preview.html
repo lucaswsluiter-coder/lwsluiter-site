@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-AU" class="wf">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/" target="_blank">
+<title>Preview</title>
+<!-- Draws the essay open in the editor using the site's own styles and code, so it looks as it will when published. -->
+</head>
+<body class="pg-essay">
+<main id="view"></main>
+<script>
+fetch('/index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (h) {
+  function cut(a, b) { var i = h.indexOf(a); return h.slice(i + a.length, h.indexOf(b, i)); }
+  var st = document.createElement('style'); st.textContent = cut('<style>', '</style>') + ' .by .go, .paras .n { pointer-events: none; }'; document.head.appendChild(st);
+  var f = new Function('ESSAYS', 'HEAD', 'BODY', cut('/*<pure>*/', '/*</pure>*/') + '; return { essay: essay, norm: norm };')([], '', '');
+  document.getElementById('view').innerHTML = f.essay(f.norm(parent.PREVIEW));
+}).catch(function () { document.getElementById('view').textContent = 'The preview couldn’t load. Check your connection.'; });
+</script>
+</body>
+</html>

@@ -78,6 +78,10 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
   .paras p { margin: 0; }
   .paras .limbs { margin: .9em 0 0; padding-left: 1.6em; list-style: decimal; } .paras .limbs li { display: list-item; padding-left: .3em; margin-top: 0; } .paras .limbs li + li { margin-top: .6em; } .limbs strong { font-weight: 600; }
   .essay h1 em, .entry h2 em, .entry h3 em { font-style: italic; }
+  .paras .dots { list-style: disc; }
+  .paras blockquote { margin: 1em 0 0; padding: 0 0 0 1.4em; border-left: 2px solid var(--rule); font-size: .95em; } .paras blockquote p + p { margin-top: .8em; } .paras li > div > :first-child { margin-top: 0; }
+  .paras .sub { margin-top: 2.4em; } .paras .sub:first-child { margin-top: 0; } .paras .sub h2 { grid-column: 2; margin: 0; font-weight: 600; font-size: 25px; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
+  .paras p a, .paras .limbs a, .paras h2 a, .brief p a { border-bottom: 1px solid var(--ox); } .paras p a:hover, .paras .limbs a:hover, .paras h2 a:hover, .brief p a:hover { color: var(--ox); }
   .paras li:target p, .paras li.hit p { background: linear-gradient(var(--wash), var(--wash)); box-shadow: -14px 0 0 var(--wash), 14px 0 0 var(--wash); }
   .end { margin: 64px 0 0 126px; max-width: 35em; padding-top: 22px; border-top: 1px solid var(--ink); font-size: 16.5px; color: var(--muted); }
   .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--ink); color: #fff; font: 500 14px var(--ui); padding: 10px 16px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
@@ -259,7 +263,7 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
     .lead { padding: 60px 0 56px; } .lead p { font-size: 19px; }
     .entry { grid-template-columns: 1fr; gap: 6px; padding: 28px 0 30px; } .entry .when { padding-top: 0; }
     .brief, .end, .by { margin-left: 0; }
-    .paras li { grid-template-columns: 1fr; gap: 0; } .paras .n { text-align: left; line-height: 1.6; }
+    .paras li { grid-template-columns: 1fr; gap: 0; } .paras .n { text-align: left; line-height: 1.6; } .paras .sub h2 { grid-column: 1; }
     .name { font-size: 19px; } nav.main { font-size: 14px; }
     .pick { right: 12px; left: 12px; top: 64px; justify-content: flex-end; } .pick span { margin-right: auto; }
     .hero .wrap { padding-bottom: 40px; } .hero .under { flex-direction: column; align-items: flex-start; gap: 24px; margin-top: 22px; padding-top: 20px; } .hero p { font-size: 18.5px; } .hero .go { white-space: normal; }
@@ -294,7 +298,7 @@ if (!location.hash || location.hash === '#/') (new Image()).src = 'https://image
     .paras p { orphans: 3; widows: 3; }
     .paras .n { font-size: 9.5pt; line-height: 1.75; color: #000; text-align: left; }
     .paras li.hit p, .paras li:target p { background: none; box-shadow: none; }
-    .limbs li { break-inside: avoid; }
+    .limbs li, .paras blockquote { break-inside: avoid; } .paras .sub h2 { font-size: 14pt; break-after: avoid; }
     .end { margin: 20pt 0 0; max-width: none; padding-top: 8pt; border-top: .75pt solid #000; font-size: 9.5pt; color: #333; }
     a { color: inherit; text-decoration: none; }
   }
@@ -321,13 +325,41 @@ var HEAD = "/headshot.png";
 var BODY = "/portrait.png";
 /*<pure>*/
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function plain(s) { return String(s).replace(/\*/g, ''); }
-function ital(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>'); }
+function plain(s) { return String(s).replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, '$1').replace(/\*/g, ''); }
+// *italics*, **bold** and [words](https://address). Asterisks switch a style on and off, so the two can overlap; one with no partner is left as typed.
+function ital(s) {
+  var bits = esc(s).split(/(\*{1,3})/), left = { b: 0, i: 0 }, b = false, i = false, out = '';
+  bits.forEach(function (x, n) { if (n % 2) { if (x.length > 1) left.b++; if (x.length !== 2) left.i++; } });
+  bits.forEach(function (x, n) {
+    if (!(n % 2)) { out += x; return; }
+    var nb = b, ni = i, raw = '';
+    if (x.length > 1) { left.b--; if (b || left.b) nb = !b; else raw += '**'; }
+    if (x.length !== 2) { left.i--; if (i || left.i) ni = !i; else raw += '*'; }
+    if (nb !== b || ni !== i) { out += (i ? '</em>' : '') + (b ? '</strong>' : '') + (nb ? '<strong>' : '') + (ni ? '<em>' : ''); b = nb; i = ni; }
+    out += raw;
+  });
+  return out.replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, '<a href="$2">$1</a>');
+}
 function catchwords(c) { if (!c.length) return ''; return '<div class="catch"><b>' + esc(c[0]) + '</b> – ' + c.slice(1).map(esc).join(' – ') + '</div>'; }
+// Paragraphs are numbered; headings are not. Lists and quotations sit under the paragraph above them.
+function paras(p) {
+  var n = 0;
+  return p.map(function (t) {
+    if (t.h) return '<li class="sub"><h2>' + ital(t.h) + '</h2></li>';
+    n++;
+    var one = typeof t === 'string', first = one ? t : t.t;
+    return '<li id="p' + n + '"><button class="n" type="button" data-p="' + n + '" aria-label="Copy a link to paragraph ' + n + '">[' + n + ']</button>' + (one ? '' : '<div>') + (first ? '<p>' + ital(first) + '</p>' : '') +
+      (one ? '' : t.x.map(function (g) {
+        if (g.k === 'q') return '<blockquote>' + g.l.map(function (x) { return '<p>' + ital(x) + '</p>'; }).join('') + '</blockquote>';
+        var tag = g.k === 'ul' ? 'ul' : 'ol';
+        return '<' + tag + ' class="limbs' + (g.k === 'ul' ? ' dots' : '') + '">' + g.l.map(function (x) { return '<li>' + ital(x) + '</li>'; }).join('') + '</' + tag + '>';
+      }).join('') + '</div>') + '</li>';
+  }).join('');
+}
 function essay(e) {
   return '<div class="wrap"><article class="essay"><div class="crumb"><a href="/writing/">Writing</a> / ' + esc(e.d) + '</div><h1>' + ital(e.t) + '</h1>' + catchwords(e.c) + '<div class="meta">By Lucas W. Sluiter. ' + esc(e.m) + '.</div>' +
     '<div class="brief"><h2>The argument in brief</h2><p>' + ital(e.brief) + '</p></div>' +
-    '<ol class="paras">' + e.p.map(function (t, i) { return '<li id="p' + (i + 1) + '"><button class="n" type="button" data-p="' + (i + 1) + '" aria-label="Copy a link to paragraph ' + (i + 1) + '">[' + (i + 1) + ']</button>' + (typeof t === 'string' ? '<p>' + ital(t) + '</p>' : '<div><p>' + ital(t.t) + '</p><ol class="limbs">' + t.l.map(function (x) { return '<li>' + ital(x) + '</li>'; }).join('') + '</ol></div>') + '</li>'; }).join('') + '</ol>' +
+    '<ol class="paras">' + paras(e.p) + '</ol>' +
     (function () { var i = ESSAYS.indexOf(e), nx = i > -1 ? ESSAYS[i + 1] : null, u = encodeURIComponent('https://lwsluiter.au/writing/' + e.s + '/');
       return '<div class="by"><p><strong>Lucas W. Sluiter</strong> is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, with an interest in commercial disputes and finance.</p>' +
         '<div class="go"><a href="/profile/">Profile</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=' + u + '" target="_blank" rel="noopener">Share on LinkedIn</a><a href="/writing/">All writing</a><a href="#print" onclick="window.print(); return false;">Print</a></div>' +
@@ -339,8 +371,14 @@ function parseBody(b) {
   var out = [];
   String(b || '').replace(/\r/g, '').split(/\n\s*\n/).forEach(function (k) {
     var lines = k.split('\n').map(function (l) { return l.trim(); }).filter(Boolean); if (!lines.length) return;
-    var isList = lines.every(function (l) { return /^\d+[.)]\s+/.test(l); });
-    if (isList && out.length) { var last = out[out.length - 1]; if (typeof last === 'string') last = out[out.length - 1] = { t: last, l: [] }; lines.forEach(function (l) { last.l.push(l.replace(/^\d+[.)]\s+/, '')); }); }
+    var kind = [['ol', /^\d+[.)]\s+/], ['ul', /^[-•]\s+/], ['q', /^>\s*/]].filter(function (r) { return lines.every(function (l) { return r[1].test(l); }); })[0], last = out[out.length - 1];
+    if (/^##\s+/.test(lines[0]) && lines.length === 1) out.push({ h: lines[0].replace(/^##\s+/, '') });
+    else if (kind && (out.length || kind[0] !== 'ol')) {
+      if (!last || last.h) out.push(last = { t: '', x: [] });
+      else if (typeof last === 'string') last = out[out.length - 1] = { t: last, x: [] };
+      var g = last.x[last.x.length - 1]; if (!g || g.k !== kind[0]) last.x.push(g = { k: kind[0], l: [] });
+      lines.forEach(function (l) { l = l.replace(kind[1], ''); if (l) g.l.push(l); });
+    }
     else out.push(lines.join(' '));
   });
   return out;
