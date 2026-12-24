@@ -356,7 +356,7 @@ document.addEventListener('click', function (e) {
   });
   // Links swell as the mouse nears them and nudge their neighbours along, like the Mac Dock. Mouse only, and off for anyone who asks for less motion.
   if (!still && window.matchMedia('(hover: hover) and (pointer: fine)').matches) (function () {
-    var REACH = 95, GROW = .34, lit = [], x = 0, y = 0, due = 0;
+    var REACH = 58, GROW = .38, lit = [], x = 0, y = 0, due = 0;
     function swell() {
       due = 0; var now = [];
       [].forEach.call(document.querySelectorAll('nav.main, .go, .meta'), function (g) {
