@@ -7,8 +7,8 @@ import { parseBody, writeBody, inlineDoc, writeInlineDoc } from './format.js';
 import { kit, kitProps } from './kit.js';
 import { split, against, collect, pack, seal } from './track.js';
 
-// Web3Forms key: a public stand-in for the address replies are emailed to. Left empty, readers send the link themselves.
-const MAIL = window.LWS_MAIL || '';
+// Web3Forms key: a public stand-in for the address replies are emailed to. Emptied, readers send the link themselves.
+const MAIL = '044b8b9c-c588-432c-b305-33ca955cead0';
 
 const F = ['title', 'brief', 'body'], LABEL = { title: 'Title', brief: 'The argument in brief', body: 'Essay' };
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
