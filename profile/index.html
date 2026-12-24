@@ -8,6 +8,7 @@
 <meta name="description" content="Lucas William Sluiter is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, with an interest in commercial disputes and finance.">
 <meta name="author" content="Lucas William Sluiter">
 <link rel="canonical" href="https://lwsluiter.au/profile/">
+<link rel="alternate" type="application/rss+xml" title="Essays by Lucas William Sluiter" href="/feed.xml">
 <meta property="og:type" content="profile">
 <meta property="og:title" content="Profile | Lucas William Sluiter">
 <meta property="og:description" content="Lucas William Sluiter is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, with an interest in commercial disputes and finance.">
@@ -93,6 +94,7 @@
   .by { margin: 64px 0 0 126px; padding: 28px 0 0; border-top: 1px solid var(--ink); max-width: 35em; }
   .by + .end { margin-top: 34px; border-top-color: var(--rule); }
   .by p { margin: 0; font-size: 19px; color: var(--muted); } .by p strong { color: var(--ink); font-weight: 600; }
+  .by .follow { margin-top: 14px; } .by .follow a { color: var(--ink); border-bottom: 1px solid var(--ox); } .by .follow a:hover { color: var(--ox); }
   .by .go { display: flex; flex-wrap: wrap; gap: 12px 30px; margin-top: 20px; font: 500 15px var(--ui); }
   .by .go a { padding-bottom: 4px; border-bottom: 1px solid var(--rule); transition: color .2s ease, border-color .2s ease; } .by .go a:hover { color: var(--ox); border-bottom-color: var(--ox); }
   .by .next { display: block; margin-top: 34px; padding: 22px 24px; background: var(--wash); font-size: 24px; line-height: 1.2; letter-spacing: -.01em; transition: color .2s ease; } .by .next:hover { color: var(--ox); }
@@ -272,6 +274,19 @@
     .pro .wrap { grid-template-columns: 1fr; gap: 40px; } .pro { padding: 118px 0 56px; } .pro figure { max-width: 300px; } .pro .pl { font-size: 23px; }
     .rec .rows > div { grid-template-columns: 1fr; gap: 2px; }
   }
+  /* Dark mode follows the reader's device. Sections that are always dark keep the original colours. */
+  :root { color-scheme: light dark; }
+  @media screen and (prefers-color-scheme: dark) {
+    :root { --paper: #10161f; --ink: #e6e8e4; --ox: #e097a5; --muted: #a4adb8; --rule: #2b3543; --wash: #1a2330; }
+    .hero, .bg, .areas, .grow, .contact, .pro, .curtain, .toast, .note, .pick, header.site.dark, body.pg-home header.site:not(.solid), body.pg-home footer { --paper: #f3f4f1; --ink: #151f2e; --ox: #7b2233; --muted: #566070; --rule: #cfd3cd; --wash: #e9ebe6; }
+    header.site { background: rgba(16,22,31,.84); }
+    header.site.dark { background: rgba(21,31,46,.72); }
+    body.pg-home header.site:not(.solid) { background: transparent; }
+    body.boot.pg-home, body.boot.pg-about, html.arriving body, html:not(.wf) body.pg-about { background: #151f2e; }
+    body.boot.pg-about header.site { color: #f3f4f1; }
+    .lit span { color: rgba(230,232,228,.2); } .lit span.on { color: var(--ink); }
+    ::selection { background: #7b2233; }
+  }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .toast { transition: none; } .hero h1 .ln > span, .hero .under { animation: none; } .hero .pic i { transition: none; } .lit span, .works .entry { transition: none; } }
   @page { margin: 20mm 22mm; @top-left { content: ""; } @top-right { content: ""; } @bottom-left { content: ""; } @bottom-right { content: ""; } }
   @media print {
@@ -303,7 +318,7 @@
   <a class="name" href="/">Lucas W. Sluiter</a>
   <nav class="main" aria-label="Main"><a href="/writing/" data-k="writing">Writing</a><a href="/profile/" data-k="about" aria-current="page">Profile</a><a href="mailto:lucas@lwsluiter.au">Contact</a></nav>
 </div></header>
-<main id="view"><section class="pro dk"><div class="wrap"><div><h1>Profile</h1><p class="pl">I have worked as a Law Clerk in Norwest since May 2026, and my interests are in commercial disputes and finance.</p><div class="go"><a href="/writing/">Writing</a><a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a><a href="mailto:lucas@lwsluiter.au">Email</a></div></div><figure><img src="/headshot.png" alt="Lucas William Sluiter" width="1000" height="1000"></figure></div></section><section class="band"><div class="wrap"><h2>In brief</h2><div class="prose"><p>I work at a firm in Norwest alongside my Bachelor of Laws at Macquarie University. My work spans property, estates, and commercial disputes and litigation – I draft court documents, prepare briefs to counsel and correspond with clients daily, all under the supervision of the firm’s solicitors.</p></div></div></section><section class="band rec"><div class="wrap"><h2>Record</h2><dl class="rows cv"><div><dt>2026 to present</dt><dd><strong>Law Clerk, Norwest</strong>Legal research, drafting and the preparation of court documents across the firm’s property, commercial and family law practices. I have assisted on matters in the Supreme Court of New South Wales, the District Court, the Federal Court of Australia, the Local Court and NCAT.</dd></div><div><dt>2025 to present</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Commenced in Session 1, 2025, and due to graduate in 2029. Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts. I have also pursued units in economics, finance and accounting, which inform my work on commercial disputes and my writing on finance and markets, and in international relations and politics, which have strengthened my negotiation and communication skills. I have completed assessed oral advocacy as part of the degree.</dd></div><div><dt>2026</dt><dd><strong>Upskill, IP Australia</strong>Certificate in intellectual property. Issued July 2026.</dd></div></dl></div></section><section class="band last"><div class="wrap"><h2>Contact</h2><div><p class="reach"><a href="mailto:lucas@lwsluiter.au">lucas@lwsluiter.au</a></p><p class="aside">I welcome correspondence on anything I have written.</p></div></div></section></main>
+<main id="view"><section class="pro dk"><div class="wrap"><div><h1>Profile</h1><p class="pl">I have worked as a Law Clerk in Norwest since May 2026, and my interests are in commercial disputes and finance.</p><div class="go"><a href="/writing/">Writing</a><a href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a><a href="mailto:lucas@lwsluiter.au">Email</a></div></div><figure><img src="/headshot.png" alt="Lucas William Sluiter" width="1000" height="1000"></figure></div></section><section class="band"><div class="wrap"><h2>In brief</h2><div class="prose"><p>I work at a firm in Norwest alongside my Bachelor of Laws at Macquarie University. My work spans property, estates, and commercial disputes and litigation – I draft court documents, prepare briefs to counsel and correspond with clients daily, all under the supervision of the firm’s solicitors.</p></div></div></section><section class="band rec"><div class="wrap"><h2>Record</h2><dl class="rows cv"><div><dt>2026 to present</dt><dd><strong>Law Clerk, Norwest</strong>Legal research, drafting and the preparation of court documents across the firm’s property, commercial and family law practices. I have assisted on matters in the Supreme Court of New South Wales, the District Court, the Federal Court of Australia, the Local Court and NCAT.</dd></div><div><dt>2025 to present</dt><dd><strong>Bachelor of Laws, Macquarie University</strong>Commenced in Session 1, 2025, and due to graduate in 2029. Distinction average, with Distinctions in Equity and Trusts, Property Law, Jurisprudence, Business Organisations and Torts. I have also pursued units in economics, finance and accounting, which inform my work on commercial disputes and my writing on finance and markets, and in international relations and politics, which have strengthened my negotiation and communication skills. I have completed assessed oral advocacy as part of the degree.</dd></div><div><dt>2026</dt><dd><strong>Self-represented applicant, Federal Circuit and Family Court of Australia</strong>Obtained default judgment in a small claim for unpaid wages.</dd></div><div><dt>2026</dt><dd><strong>Upskill, IP Australia</strong>Certificate in intellectual property. Issued July 2026.</dd></div></dl></div></section><section class="band last"><div class="wrap"><h2>Contact</h2><div><p class="reach"><a href="mailto:lucas@lwsluiter.au">lucas@lwsluiter.au</a></p><p class="aside">I welcome correspondence on anything I have written.</p></div></div></section></main>
 <footer><div class="wrap">
   <p>I am a law student and am not admitted to practise. The views on this site are my own. They are not legal advice, and they are not the views of my employer or of anyone else I work with.</p>
   <p>© 2026 Lucas William Sluiter</p>
