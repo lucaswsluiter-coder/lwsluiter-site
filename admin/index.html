@@ -33,7 +33,7 @@
 <div id="home" hidden>
   <header class="top"><div class="in">
     <h1>Essays</h1>
-    <nav><a href="/admin/stats/">Readers</a><a href="/">View site</a><button type="button" id="out">Sign out</button></nav>
+    <nav><button type="button" id="reply">Open a reply</button><a href="/admin/stats/">Readers</a><a href="/">View site</a><button type="button" id="out">Sign out</button></nav>
     <button type="button" class="btn main" id="new">New essay</button>
   </div></header>
   <main class="narrow" id="lists"></main>
@@ -98,10 +98,15 @@
 <dialog id="ask" aria-labelledby="askTitle"><h2 id="askTitle"></h2><div id="askBody"></div><div class="btns" id="askBtns"></div></dialog>
 <dialog id="linkBox" aria-labelledby="linkTitle"><form id="linkForm"><h2 id="linkTitle">Link</h2><label for="linkUrl">Web address</label><input id="linkUrl" autocomplete="off" spellcheck="false" placeholder="https://"><p class="say" id="linkMsg"></p><div class="btns"><button type="button" class="btn quiet" id="linkOff">Remove link</button><button type="button" class="btn quiet" id="linkNo">Cancel</button><button class="btn main">Add link</button></div></form></dialog>
 <dialog id="shareBox" aria-labelledby="shareTitle"><h2 id="shareTitle">Share this draft</h2>
-  <p id="shareNew">Makes a link you can send to someone for comment. Anyone with the link can read this essay without signing in. It isn’t listed on your site, and it doesn’t lead to your other drafts.</p>
+  <p id="shareNew">Makes a link you can send to someone for comment. Anyone with the link can read this essay, suggest changes and leave comments, without signing in. They send their suggestions back to you as a link, and nothing changes until you accept it. It isn’t listed on your site, and it doesn’t lead to your other drafts.</p>
   <div id="shareOld"><input id="shareUrl" readonly aria-label="Link to this draft"><p class="aside" id="shareWhen"></p></div>
   <p class="say" id="shareSay" role="status"></p>
   <div class="btns"><button type="button" class="btn quiet" id="shareStop">Stop sharing</button><button type="button" class="btn quiet" id="shareAgain">Update shared version</button><button type="button" class="btn quiet" id="shareDone">Close</button><button type="button" class="btn main" id="shareGo">Create link</button><button type="button" class="btn main" id="shareCopy">Copy link</button></div></dialog>
+<div id="rev" role="region" aria-label="Suggestions" hidden>
+  <div class="hd"><b id="revWho" role="status"></b><span id="revNav"><button type="button" id="revPrev" aria-label="Previous suggestion">↑</button><button type="button" id="revNext" aria-label="Next suggestion">↓</button></span></div>
+  <p id="revMsg"></p><div id="revText"></div>
+  <div class="btns"><button type="button" class="btn quiet" id="revAll">Accept all</button><button type="button" class="btn quiet" id="revNo">Reject</button><button type="button" class="btn main" id="revYes">Accept</button><button type="button" class="btn main" id="revEnd">Close</button></div></div>
+<dialog id="replyBox" aria-labelledby="replyTitle"><form id="replyForm"><h2 id="replyTitle">Open a reply</h2><label for="replyText">If a reply link won’t open by itself, paste the whole message here</label><textarea id="replyText" rows="5" required></textarea><div class="btns"><button type="button" class="btn quiet" id="replyNo">Cancel</button><button class="btn main">Open</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/admin/editor.js"></script>
 </body>

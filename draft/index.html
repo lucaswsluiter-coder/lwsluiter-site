@@ -19,13 +19,13 @@
 <main id="view"><p id="say" role="status">Opening the draft…</p></main>
 <script>
 (function () {
-  var k = (location.search.slice(1).match(/^[\w-]{22}/) || [])[0], enc = new TextEncoder();
+  var ID, k = (location.search.slice(1).match(/^[\w-]{22}/) || [])[0], enc = new TextEncoder();
   function un64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function say(t) { document.getElementById('say').textContent = t; }
   var gone = 'This draft isn’t available. The link may be incomplete, or Lucas may have stopped sharing it. If he’s only just sent it, try again in a minute.';
   if (!k || !window.crypto || !crypto.subtle) { say(gone); return; }
   crypto.subtle.digest('SHA-256', enc.encode('id:' + k)).then(function (h) {
-    var id = [].map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 24);
+    var id = [].map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 24); ID = id;
     return Promise.all([fetch('/shared/' + id + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }), crypto.subtle.importKey('raw', un64(k.replace(/-/g, '+').replace(/_/g, '/') + '=='), 'AES-GCM', false, ['decrypt'])]);
   }).then(function (a) {
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: Uint8Array.from(a[0].iv.match(/../g), function (x) { return parseInt(x, 16); }) }, a[1], un64(a[0].data));
@@ -34,15 +34,21 @@
     if (e.to) { location.replace('/writing/' + e.to + '/'); return; }
     return fetch('/index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (h) {
       function cut(a, b) { var i = h.indexOf(a); return h.slice(i + a.length, h.indexOf(b, i)); }
-      var st = document.createElement('style'); st.textContent = cut('<style>', '</style>') + ' [hidden] { display: none !important; } .paras .n { cursor: default; text-decoration: none !important; } .by .go a { overflow-wrap: anywhere; }'; document.head.appendChild(st);
+      var st = document.createElement('style'); st.textContent = cut('<style>', '</style>') + ' [hidden] { display: none !important; } .paras .n { cursor: default; text-decoration: none !important; } .by .go a { overflow-wrap: anywhere; } .suggest { padding: 11px 18px; border: 0; border-radius: 3px; background: var(--ink); color: var(--paper); font: 500 15px/1.2 var(--ui); cursor: pointer; } .suggest:hover { background: var(--ox); } .dock { position: fixed; right: 24px; bottom: 24px; z-index: 5; box-shadow: 0 8px 26px rgba(0,0,0,.22); border-radius: 3px; } @media print { .dock { display: none; } }'; document.head.appendChild(st);
       var f = new Function('ESSAYS', 'HEAD', 'BODY', cut('/*<pure>*/', '/*</pure>*/') + '; return { essay: essay, norm: norm, plain: plain };')([], '', '');
       var v = document.getElementById('view'), n = f.norm(e); v.innerHTML = f.essay(n);
       v.querySelector('.crumb').textContent = 'Draft for comment. Not published, so please don’t pass it on.';
       [].forEach.call(v.querySelectorAll('[data-share]'), function (b) { b.remove(); });
       if (!e.brief) v.querySelector('.brief').remove();
       var by = v.querySelector('.by'), t = f.plain(n.t), p = document.createElement('p'), go = document.createElement('div'), a = document.createElement('a');
-      p.textContent = 'Thank you for reading. Comments are welcome, and the paragraph numbers are there to point to.'; go.className = 'go';
-      a.href = 'mailto:lucas@lwsluiter.au?subject=' + encodeURIComponent('Comments on “' + t + '”'); a.textContent = 'Email a comment to lucas@lwsluiter.au'; go.appendChild(a); by.replaceChildren(p, go);
+      p.textContent = 'Thank you for reading. If you’d change something, you can mark it straight onto the essay and send it back.'; go.className = 'go';
+      a.href = 'mailto:lucas@lwsluiter.au?subject=' + encodeURIComponent('Comments on “' + t + '”'); a.textContent = 'Email a comment to lucas@lwsluiter.au'; var had = false; try { had = !!localStorage.getItem('lws-review.' + ID); } catch (x) {}
+      function suggest() {
+        var js = document.createElement('script'), css = document.createElement('link'); this.disabled = true; css.rel = 'stylesheet'; css.href = '/admin/editor.css'; js.src = '/draft/review.js'; css.onload = function () { document.body.appendChild(js); };
+        js.onload = function () { st.remove(); window.LWSReview({ e: e, id: ID, plain: f.plain }); }; js.onerror = css.onerror = function () { b1.disabled = b2.disabled = false; b1.textContent = 'Try again'; }; document.head.appendChild(css);
+      }
+      function button() { var b = document.createElement('button'); b.type = 'button'; b.className = 'suggest'; b.textContent = had ? 'Carry on with your suggestions' : 'Suggest changes'; b.onclick = suggest; return b; }
+      var b1 = button(), b2 = button(), dock = document.createElement('div'); dock.className = 'dock'; dock.appendChild(b1); document.body.appendChild(dock); go.appendChild(b2); go.appendChild(a); by.replaceChildren(p, go);
       document.querySelector('header.site').hidden = false; document.title = t + ' (draft) | Lucas William Sluiter';
     });
   }).catch(function () { say(gone); });

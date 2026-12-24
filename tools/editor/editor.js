@@ -1,11 +1,10 @@
 // The writing desk at /admin. Built into /admin/editor.js with: cd tools/editor && npm install && npm run build
-import { Editor, Extension, Node } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import { EditorState } from '@tiptap/pm/state';
-import Document from '@tiptap/extension-document';
-import Typography from '@tiptap/extension-typography';
-import { Placeholder } from '@tiptap/extensions';
-import { parseBody, writeBody, inlineDoc, writeInlineDoc, cleanPaste } from './format.js';
+import { Editor, Extension } from '@tiptap/core';
+import { EditorState, Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { parseBody, writeBody, inlineDoc, writeInlineDoc } from './format.js';
+import { kit, kitProps } from './kit.js';
+import { place, find, unpack } from './track.js';
 
 const API = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-site', PRIVATE = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-drafts';
 // published essays are kept with the site; drafts in a private repository, once it's set up
@@ -130,7 +129,7 @@ function library() {
   const fresh = Object.keys(work).filter(id => !rows.some(r => r.id === id)).map(id => ({ id, e: work[id].e, saved: null, dirty: true }));
   const row = r => {
     const w = words(r.e.body), bits = [r.e.date, w ? w.toLocaleString() + ' words' : 'Nothing written yet'].filter(Boolean);
-    return '<li><a href="#/' + r.id + '"><span class="t">' + (ital(r.e.title) || 'Untitled') + '</span><span class="m">' + bits.map(esc).join(' · ') + (r.dirty ? ' · <b>' + (r.saved ? 'Unsaved changes on this device' : 'Only on this device') + '</b>' : '') + (r.saved && r.saved.share ? ' · Shared by link' : '') + '</span></a>' +
+    return '<li><a href="#/' + r.id + '"><span class="t">' + (ital(r.e.title) || 'Untitled') + '</span><span class="m">' + bits.map(esc).join(' · ') + (r.dirty ? ' · <b>' + (r.saved ? 'Unsaved changes on this device' : 'Only on this device') + '</b>' : '') + (r.saved && r.saved.share ? ' · Shared by link' : '') + (reviews.some(x => x.id === r.id) ? ' · <b>Suggestions to go through</b>' : '') + '</span></a>' +
       (r.live ? '<span class="mv"><button type="button" data-mv="-1" data-id="' + r.id + '" aria-label="Move up" title="Move up"' + (r.first ? ' disabled' : '') + '>↑</button><button type="button" data-mv="1" data-id="' + r.id + '" aria-label="Move down" title="Move down"' + (r.last ? ' disabled' : '') + '>↓</button></span>' : '') + '</li>';
   };
   const live = rows.filter(r => !r.saved.draft); live.forEach((r, i) => { r.live = true; r.first = !i; r.last = i === live.length - 1; });
@@ -154,24 +153,10 @@ async function move(id, by) {
 
 /* ---------- the desk ---------- */
 let cur = null, title, brief, body, active, loading = false, busy = false, first = {};
-// a figure drawn in /index.html, shown here as a card that can be moved or deleted
-const Figure = Node.create({ name: 'figure', group: 'block', atom: true, draggable: true, addAttributes: () => ({ name: { default: '', parseHTML: el => el.getAttribute('data-fig'), renderHTML: a => ({ 'data-fig': a.name }) } }), parseHTML: () => [{ tag: 'div[data-fig]' }], renderHTML: ({ node, HTMLAttributes }) => ['div', { ...HTMLAttributes, class: 'figcard' }, 'Figure: ' + node.attrs.name + '. See it in Preview.'] });
-const Next = Extension.create({ name: 'next', addOptions: () => ({ go: null }), addKeyboardShortcuts() { return { Enter: () => { this.options.go(); return true; } }; } });
-const quotes = Typography.configure(Object.fromEntries(['emDash', 'ellipsis', 'leftArrow', 'rightArrow', 'copyright', 'trademark', 'servicemark', 'registeredTrademark', 'oneHalf', 'plusMinus', 'notEqual', 'laquo', 'raquo', 'multiplication', 'superscriptTwo', 'superscriptThree', 'oneQuarter', 'threeQuarters'].map(k => [k, false])));
-const linkOpt = { openOnClick: false, autolink: false, linkOnPaste: true, protocols: ['mailto'], HTMLAttributes: { target: null, rel: null } };
-const off = { strike: false, code: false, codeBlock: false, horizontalRule: false, hardBreak: false, underline: false };
 function make(el, label, hint, oneLine, go) {
   const ed = new Editor({
     element: el,
-    extensions: oneLine
-      ? [Document.extend({ content: 'paragraph' }), StarterKit.configure({ ...off, document: false, heading: false, blockquote: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, trailingNode: false, dropcursor: false, link: linkOpt }), quotes, Placeholder.configure({ placeholder: hint }), Next.configure({ go })]
-      : [StarterKit.configure({ ...off, heading: { levels: [2] }, link: linkOpt }).extend({
-          addExtensions() { return this.parent().map(x => x.name === 'heading' ? x.extend({ marks: 'italic link' }) : x.name === 'listItem' ? x.extend({ content: 'paragraph' }) : x.name === 'blockquote' ? x.extend({ content: 'paragraph+' }) : x); }
-        }), Figure, quotes, Placeholder.configure({ placeholder: hint })],
-    editorProps: {
-      attributes: { 'aria-label': label, role: 'textbox', 'aria-multiline': String(!oneLine), spellcheck: 'true', lang: 'en-AU' },
-      transformPastedHTML: h => cleanPaste(h, oneLine), transformPastedText: t => oneLine ? t.replace(/\s+/g, ' ') : t
-    },
+    extensions: [...kit(oneLine, hint, go), Suggested(el.id)], editorProps: kitProps(label, oneLine),
     onFocus: () => { active = ed; tools(); }, onSelectionUpdate: tools, onTransaction: tools, onUpdate: () => changed()
   });
   return ed;
@@ -203,13 +188,14 @@ function open(id) {
   loading = false; active = body; status(); outline(); tools(); $('otherBar').hidden = !(w && saved && !same(saved, w.base) && !same(saved, w.e));
   window.scrollTo(0, 0);
   if (!w && !saved.title || !e.title) focus(title);
+  at = ''; redraw();
 }
 function changed() {
   if (loading || !cur) return;
   const now = { title: writeInlineDoc(title.getJSON()), brief: writeInlineDoc(brief.getJSON()), body: writeBody(body.getJSON()), catchwords: catchText() };
   for (const k in now) cur.e[k] = now[k] === first[k] ? first.was[k] || '' : now[k];
   cur.e.note = $('note').value.trim(); cur.e.slug = slugOf($('slug').value);
-  later(); status(); outline();
+  later(); status(); outline(); card();
 }
 let t; const later = () => { clearTimeout(t); t = setTimeout(flush, 350); };
 function flush() {
@@ -277,7 +263,7 @@ function setLink(v) {
 /* ---------- preview: the site's own page, drawn with the site's own code ---------- */
 function mode(m) {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
-  $('sheet').hidden = $('tools').hidden = m !== 'write'; $('look').hidden = m === 'write';
+  $('sheet').hidden = $('tools').hidden = m !== 'write'; $('look').hidden = m === 'write'; card();
   if (m === 'write') return;
   window.PREVIEW = { ...cur.e, date: cur.e.date || today() };
   $('look').src = '/admin/preview.html?' + Date.now();
@@ -332,6 +318,7 @@ async function save(draft) {
     delete work[me.id]; keepWork();
     if (cur === me) {
       const still = same(typed, before);
+      for (const r of reviews) if (r.id === me.id) r.id = clean.slug; keepReviews();
       me.id = clean.slug; me.base = { ...clean }; me.e = still ? { ...clean } : { ...typed, slug: typed.slug || clean.slug, date: typed.date || clean.date, draft: clean.draft };
       $('slug').value = me.e.slug; $('date').value = toIso(me.e.date); $('otherBar').hidden = true;
       history.replaceState(null, '', '#/' + me.id); flush();
@@ -396,8 +383,78 @@ async function share(on) {
 }
 function drop() { const id = cur.id; delete work[id]; keepWork(); cur = null; open(id); }
 
+/* ---------- suggestions sent back by a reader ----------
+   A reply link carries the reader's changes inside it. They're kept on this device and worked out afresh against the essay
+   as it stands, so undo brings a suggestion back and nothing changes until Accept is pressed. See track.js. */
+let reviews = json(store.get('lws-editor.reviews')) || [], at = '';
+const keepReviews = () => store.set('lws-editor.reviews', JSON.stringify(reviews)), REV = new PluginKey('suggested');
+const mine = () => cur ? reviews.filter(r => r.id === cur.id) : [], ed = f => ({ title, brief, body })[f];
+function items(only, doc) {
+  const out = [];
+  for (const r of mine()) for (const f of only ? [only] : ['title', 'brief', 'body']) {
+    const d = doc || ed(f).state.doc;
+    for (const x of place(f, r.p.ops, d)) if (!r.no.includes(x.key) && !(x.lost && r.yes.includes(x.key))) out.push({ ...x, id: r.p.r + '/' + x.key, r });
+    r.p.c.forEach((c, i) => { if (c.f === f && !r.no.includes('c' + i)) { const h = find(d, c.q, c.p); out.push({ id: r.p.r + '/c' + i, key: 'c' + i, r, f, note: c, ...(h ? { from: h[0], to: h[1] } : { lost: true }) }); } });
+  }
+  const o = { title: 0, brief: 1, body: 2 }; return out.sort((a, b) => o[a.f] - o[b.f] || (a.from ?? a.near ?? 1e9) - (b.from ?? b.near ?? 1e9));
+}
+function drawn(f, doc) {
+  if (!cur || !mine().length) return DecorationSet.empty; const d = [];
+  for (const x of items(f, doc)) {
+    if (x.lost) continue; const on = x.id === at ? ' tc-on' : '', a = { 'data-sug': x.id };
+    if (x.note) { d.push(Decoration.inline(x.from, x.to, { ...a, class: 'tc-note' + on })); continue; }
+    if (x.to > x.from) d.push(x.block ? Decoration.node(x.from, x.to, { ...a, class: 'tc-gone' + on }) : Decoration.inline(x.from, x.to, { ...a, class: 'tc-del' + on }));
+    if (x.ins) d.push(Decoration.widget(x.to, () => { const n = document.createElement(x.block ? 'div' : 'ins'); n.className = 'tc-ins' + (x.block ? ' tc-block' : '') + on; n.dataset.sug = x.id; n.textContent = x.ins; return n; }, { side: 1, key: x.id + on + x.ins, ignoreSelection: true }));
+  }
+  return DecorationSet.create(doc, d);
+}
+function Suggested(f) { return Extension.create({ name: 'suggested', addProseMirrorPlugins: () => [new Plugin({ key: REV, state: { init: (_, s) => drawn(f, s.doc), apply: (tr, v) => tr.docChanged || tr.getMeta(REV) ? drawn(f, tr.doc) : v }, props: { decorations: s => REV.getState(s), handleClick(v, p, ev) { const n = ev.target.closest('[data-sug]'); if (n) { at = n.dataset.sug; redraw(); } return false; } } })] }); }
+function redraw(go) { for (const f of ['title', 'brief', 'body']) ed(f).view.dispatch(ed(f).state.tr.setMeta(REV, true)); card(); if (go) { const n = document.querySelector('.tc-on'); if (n) n.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
+const who = r => r.p.n || 'Your reader';
+function card() {
+  const box = $('rev'), rs = mine(); box.hidden = !rs.length || $('sheet').hidden; if (box.hidden) return;
+  const l = items(), n = Math.max(0, l.findIndex(x => x.id === at)), x = l[n], cut = s => esc(s.length > 260 ? s.slice(0, 250) + '…' : s);
+  $('revMsg').hidden = !rs.some(r => r.p.m); $('revMsg').textContent = rs.filter(r => r.p.m).map(r => who(r) + ': ' + r.p.m).join('\n\n');
+  $('revNav').hidden = l.length < 2; $('revAll').hidden = l.filter(y => !y.note && !y.lost).length < 2;
+  $('revYes').hidden = !x || x.note || x.lost; $('revNo').hidden = !x; $('revEnd').hidden = !!x;
+  if (!x) { $('revWho').textContent = 'All done'; $('revText').innerHTML = '<p>You’ve been through everything from ' + esc([...new Set(rs.map(who))].join(' and ')) + '.</p>'; return; }
+  $('revWho').textContent = who(x.r) + ' · ' + (n + 1) + ' of ' + l.length; $('revNo').textContent = x.note ? 'Done' : x.lost ? 'Dismiss' : 'Reject';
+  const where = x.f === 'title' ? 'Title. ' : x.f === 'brief' ? 'Argument in brief. ' : '';
+  $('revText').innerHTML = x.note ? '<p class="q">' + cut(x.note.q) + '</p><p>' + esc(x.note.t) + '</p>' :
+    '<p>' + (where ? '<span class="aside">' + where + '</span>' : '') + (x.del === x.ins ? 'Change the formatting of “' + cut(x.del.trim()) + '”' : (x.del.trim() ? '<del>' + cut(x.del) + '</del> ' : '') + (x.ins.trim() ? '<ins>' + cut(x.ins) + '</ins>' : '') || 'A change of spacing') + '</p>' + (x.lost ? '<p class="aside">You’ve since changed this part, so it can’t be put in for you.</p>' : '');
+}
+function step(by) { const l = items(); if (!l.length) return; const n = l.findIndex(x => x.id === at); at = l[(Math.max(n, 0) + by + l.length) % l.length].id; redraw(true); }
+function apply(tr, x) { if (x.nodes) tr.replaceWith(x.from, x.to, x.nodes); else tr.delete(x.from, x.to); }
+function decide(yes) {
+  const l = items(), n = Math.max(0, l.findIndex(x => x.id === at)), x = l[n]; if (!x) return; const next = l[n + 1] || l[n - 1];
+  (yes ? x.r.yes : x.r.no).push(x.key); keepReviews(); at = next ? next.id : '';
+  if (yes) { const v = ed(x.f).view, tr = v.state.tr; apply(tr, x); v.dispatch(tr); } redraw(true);
+}
+function decideAll() {
+  for (const f of ['title', 'brief', 'body']) { const l = items(f).filter(x => !x.note && !x.lost); if (!l.length) continue; const v = ed(f).view, tr = v.state.tr; for (const x of l.reverse()) { x.r.yes.push(x.key); apply(tr, x); } v.dispatch(tr); }
+  keepReviews(); at = ''; redraw();
+}
+async function receive(text) {
+  let p; try { p = await unpack(text); } catch (x) { await ask({ title: 'That reply didn’t open', html: '<p>' + (x.message === 'none' ? 'There’s no reply link in that.' : 'Part of the link is missing, which can happen when a message shortens it. Copy the whole message and use Open a reply, or ask for it to be sent again.') + '</p>', buttons: [['OK', 'ok', 'main']] }); return false; }
+  let e = null; for (const x of essays) if (x.share && (await sharedPath(x.share.k)).slice(7, 31) === p.d) e = x;
+  e = e || essays.find(x => plain(x.title) === p.t);
+  if (!e) { await ask({ title: 'Which essay is this?', html: '<p>' + esc(p.n || 'Your reader') + ' sent suggestions on “' + esc(p.t) + '”, which isn’t in your essays any more.</p>', buttons: [['OK', 'ok', 'main']] }); return false; }
+  const id = idOf(e), old = reviews.find(r => r.p.r === p.r && r.id === id);
+  // the same link opened twice carries on where it was; a newer one from the same person replaces it
+  if (!old || JSON.stringify(old.p) !== JSON.stringify(p)) reviews = [...reviews.filter(r => r !== old), { id, p, no: [], yes: [] }];
+  keepReviews(); if (cur) { flush(); cur = null; } history.replaceState(null, '', '#/' + id); route(); redraw(true); return true;
+}
+$('revYes').onclick = () => decide(true); $('revNo').onclick = () => decide(false); $('revPrev').onclick = () => step(-1); $('revNext').onclick = () => step(1);
+$('revAll').onclick = async () => { const n = items().filter(x => !x.note && !x.lost).length; if (await ask({ title: 'Accept all ' + n + ' changes?', html: '<p>Comments stay until you’ve read them. Undo takes the changes back out.</p>', buttons: [['Cancel', ''], ['Accept all', 'yes', 'main']] }) === 'yes') decideAll(); };
+$('revEnd').onclick = () => { reviews = reviews.filter(r => r.id !== cur.id); keepReviews(); redraw(); };
+$('reply').onclick = () => { $('replyText').value = ''; $('replyBox').showModal(); }; $('replyNo').onclick = () => $('replyBox').close();
+$('replyForm').onsubmit = ev => { ev.preventDefault(); $('replyBox').close(); receive($('replyText').value); };
+
 /* ---------- wiring ---------- */
+let loaded = false;
 function route() {
+  if (!loaded) return; // start() comes back here once the essays are in
+  if (/^#r=/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', '#'); receive(h).then(ok => { if (!ok) route(); }); return; }
   const id = decodeURIComponent((location.hash.match(/^#\/(.+)/) || [])[1] || '');
   if (cur && cur.id !== id) { flush(); cur = null; }
   if (!id) { show('home'); library(); window.scrollTo(0, 0); } else if (!cur) open(id);
@@ -407,6 +464,7 @@ const grow = a => { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2
 async function start() {
   if (!token()) { show('gate'); return; }
   try { await pull(); } catch (x) { show('gate'); $('gateMsg').textContent = x.message; return; }
+  loaded = true;
   // anything kept here that matches what's saved is finished with
   for (const id in work) { const s = essays.find(e => idOf(e) === id); if (s && same(s, work[id].e)) delete work[id]; } keepWork();
   route();
@@ -416,7 +474,7 @@ brief = make($('brief'), 'The argument in brief', 'Two or three sentences settin
 body = make($('body'), 'Essay', 'Start writing, or paste from Word or Google Docs.', false);
 
 $('gateForm').onsubmit = async ev => { ev.preventDefault(); const v = $('tok').value.trim(); if (!v) return; memToken = v; $('gateMsg').textContent = ''; $('gateGo').disabled = true;
-  try { await pull(); store.set('lws-editor.token', v); $('tok').value = ''; route(); } catch (x) { memToken = ''; $('gateMsg').textContent = x.code === 401 ? 'GitHub didn’t recognise that key. Copy it again and retry.' : x.message; } finally { $('gateGo').disabled = false; } };
+  try { await pull(); store.set('lws-editor.token', v); $('tok').value = ''; loaded = true; route(); } catch (x) { memToken = ''; $('gateMsg').textContent = x.code === 401 ? 'GitHub didn’t recognise that key. Copy it again and retry.' : x.message; } finally { $('gateGo').disabled = false; } };
 $('new').onclick = create;
 $('out').onclick = async () => { const a = await ask({ title: 'Sign out?', html: '<p>Anything not saved stays on this device for when you sign back in.</p>', buttons: [['Stay', ''], ['Sign out', 'yes', 'main']] }); if (a === 'yes') { memToken = ''; store.del('lws-editor.token'); store.del('sveltia-cms.user'); show('gate'); } };
 $('lists').onclick = ev => { if (ev.target.closest('[data-setup]')) { setup(); return; } const b = ev.target.closest('[data-mv]'); if (!b) return; document.querySelectorAll('[data-mv]').forEach(x => { x.disabled = true; }); move(b.dataset.id, +b.dataset.mv); };
@@ -443,7 +501,7 @@ $('mDel').onclick = async () => {
   const live = cur.base && !cur.base.draft, me = cur;
   const a = await ask({ title: 'Delete this essay?', html: '<p class="big">' + (ital(me.e.title) || 'Untitled') + '</p><p>' + (live ? 'It’ll come off the site as well.' : me.base ? 'It’ll be removed from your drafts.' : 'It’s only on this device, so it can’t be recovered.') + '</p>', buttons: [['Keep it', ''], ['Delete', 'yes', 'main']] });
   if (a !== 'yes') return;
-  try { if (me.base && me.base.share) await putShared(me.base.share.k, null); if (me.base) await push(placeOf(me.base), 'Delete essay: ' + plain(me.base.title), l => l.filter(e => idOf(e) !== idOf(me.base))); delete work[me.id]; keepWork(); cur = null; location.hash = ''; toast('Deleted'); } catch (x) { fail(x); }
+  try { if (me.base && me.base.share) await putShared(me.base.share.k, null); if (me.base) await push(placeOf(me.base), 'Delete essay: ' + plain(me.base.title), l => l.filter(e => idOf(e) !== idOf(me.base))); delete work[me.id]; keepWork(); reviews = reviews.filter(r => r.id !== me.id); keepReviews(); cur = null; location.hash = ''; toast('Deleted'); } catch (x) { fail(x); }
 };
 $('useOther').onclick = drop;
 $('share').onclick = openShare; $('shareGo').onclick = $('shareAgain').onclick = () => share(true); $('shareStop').onclick = () => share(false); $('shareDone').onclick = () => $('shareBox').close();

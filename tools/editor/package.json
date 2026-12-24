@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild editor.js --bundle --minify --format=iife --target=es2020 --outfile=../../admin/editor.js"
+    "build": "esbuild editor.js --bundle --minify --format=iife --target=es2020 --outfile=../../admin/editor.js && esbuild review.js --bundle --minify --format=iife --target=es2020 --outfile=../../draft/review.js"
   },
   "dependencies": {
     "@tiptap/core": "3.35.3",
