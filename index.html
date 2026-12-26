@@ -435,10 +435,10 @@ function essay(e) {
   return '<div class="wrap"><article class="essay"><div class="crumb"><a href="/writing/">Writing</a> / ' + esc(e.d) + '</div><h1>' + ital(e.t) + '</h1>' + catchwords(e.c) + '<div class="meta">By Lucas W. Sluiter. ' + esc(e.m) + '.' + share(e) + '</div>' +
     '<div class="brief"><h2>The argument in brief</h2><p>' + ital(e.brief) + '</p></div>' +
     '<ol class="paras">' + paras(e.p) + '</ol>' +
-    (function () { var i = ESSAYS.indexOf(e), nx = i > -1 ? ESSAYS[i + 1] : null;
+    (function () { var i = ESSAYS.indexOf(e), last = i === ESSAYS.length - 1, nx = i < 0 || ESSAYS.length < 2 ? null : ESSAYS[last ? 0 : i + 1];
       return '<div class="by"><p><a href="/profile/"><strong>Lucas W. Sluiter</strong></a> is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University. Follow on <a class="u" href="https://www.linkedin.com/in/lucaswsluiter/" target="_blank" rel="noopener">LinkedIn</a> or by <a class="u" href="/feed.xml">RSS</a> for new essays.</p>' +
         '<div class="go">' + share(e) + '<a href="#print" onclick="window.print(); return false;">Print</a></div>' +
-        (nx ? '<a class="next" href="/writing/' + nx.s + '/"><span>Next essay</span>' + ital(nx.t) + '</a>' : '') + '</div>'; })() +
+        (nx ? '<a class="next" href="/writing/' + nx.s + '/"><span>' + (last ? 'Another essay' : 'Next essay') + '</span>' + ital(nx.t) + '</a>' : '') + '</div>'; })() +
     (e.note ? '<p class="end">' + esc(e.note) + '</p>' : '') + '</article></div>';
 }
 function slugOf(t) { return plain(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, ''); }

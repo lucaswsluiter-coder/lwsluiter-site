@@ -22,6 +22,10 @@ const data = JSON.parse(fs.readFileSync(path.join(root, 'data/essays.json'), 'ut
 const essays = (data.essays || []).filter(e => e && e.title && !e.draft);
 essays.forEach(e => ESSAYS.push(fx.norm(e)));
 const attr = s => fx.esc(s).replace(/\s+/g, ' ').trim();
+// What Google shows for an essay: tools/search.json by web address, or the essay's own title and a shortened brief.
+// The page heading, the link previews and the brief itself are never changed.
+const SEARCH = JSON.parse(fs.readFileSync(path.join(__dirname, 'search.json'), 'utf8'));
+const shorten = (s, n = 155) => { s = s.replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const cut = s.slice(0, n), end = cut.lastIndexOf('. '); return end > 70 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:–-]+$/, '') + '…'; };
 
 const out = path.join(root, 'writing');
 fs.rmSync(out, { recursive: true, force: true });
@@ -40,7 +44,7 @@ const cardFor = s => fs.existsSync(path.join(cards, s + '.png')) ? SITE + '/card
 
 
 for (const e of ESSAYS) {
-  const url = SITE + '/writing/' + e.s + '/', title = fx.plain(e.t), desc = fx.plain(e.brief || title);
+  const url = SITE + '/writing/' + e.s + '/', title = fx.plain(e.t), desc = fx.plain(e.brief || title), g = SEARCH[e.s] || {};
   const t = Date.parse(e.d + ' UTC'), iso = isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
   const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, url: url, mainEntityOfPage: url, image: cardFor(e.s),
     author: { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/' }, publisher: { '@type': 'Person', name: 'Lucas William Sluiter' } };
@@ -51,8 +55,8 @@ for (const e of ESSAYS) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${arrive}
-<title>${attr(title)} | Lucas William Sluiter</title>
-<meta name="description" content="${attr(desc)}">
+<title>${attr(g.title || title + ' | Lucas William Sluiter')}</title>
+<meta name="description" content="${attr(g.description || shorten(desc))}">
 <meta name="author" content="Lucas William Sluiter">
 <meta name="generator" content="lwsluiter.au essay builder">
 <link rel="canonical" href="${url}">
@@ -143,7 +147,7 @@ ${counter}
 }
 const person = { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/', image: SITE + '/headshot.png', jobTitle: 'Law Clerk', alumniOf: { '@type': 'CollegeOrUniversity', name: 'Macquarie University' }, sameAs: ['https://www.linkedin.com/in/lucaswsluiter/'] };
 fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', cls: 'pg-writing', header: headerFor('writing'), main: fx.writing(),
-  title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, including artificial intelligence in the courts, family provision and speculative investment.',
+  title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, including artificial intelligence in the courts and family provision.',
   ld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Writing', url: SITE + '/writing/', author: person } }));
 fs.mkdirSync(path.join(root, 'profile'), { recursive: true });
 fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/profile/', cls: 'pg-about', type: 'profile', header: headerFor('about', true), main: fx.about(),
