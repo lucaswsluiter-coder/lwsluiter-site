@@ -8,7 +8,7 @@ const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); i
 const style = between('<style>', '</style>');
 const pure = between('/*<pure>*/', '/*</pure>*/');
 const ESSAYS = [];
-const fx = new Function('ESSAYS', 'HEAD', 'BODY', pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm, writing: writing, about: about };')(ESSAYS, '/headshot.png', '/portrait.png');
+const fx = new Function('ESSAYS', 'HEAD', 'BODY', pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm, writing: writing, about: about, ital: ital, parseBody: parseBody, figure: figure, tip: tip };')(ESSAYS, '/headshot.png', '/portrait.png');
 const headerRaw = '<header class="site">' + between('<header class="site">', '</header>') + '</header>';
 const headerFor = (k, dark) => headerRaw.replace('data-k="' + k + '"', 'data-k="' + k + '" aria-current="page"').replace('<header class="site">', dark ? '<header class="site dark">' : '<header class="site">');
 const header = headerFor('writing');
@@ -118,7 +118,7 @@ ${arrive}
 <title>${attr(o.title)}</title>
 <meta name="description" content="${attr(o.desc)}">
 <meta name="author" content="Lucas William Sluiter">
-<link rel="canonical" href="${url}">
+${o.hide ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${url}">
 <link rel="alternate" type="application/rss+xml" title="Essays by Lucas William Sluiter" href="/feed.xml">
 <meta property="og:type" content="${o.type || 'website'}">
 <meta property="og:title" content="${attr(o.title)}">
@@ -132,14 +132,14 @@ ${arrive}
 ${icon}
 ${o.ld ? '<script type="application/ld+json">' + JSON.stringify(o.ld).replace(/</g, '\\u003c') + '</script>\n' : ''}<link rel="preload" href="/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>${style}</style>
+<style>${style}</style>${o.head || ''}
 </head>
 <body class="${o.cls}">
 ${curtain}
 ${o.header}
 <main id="view">${o.main}</main>
 ${footer}
-${o.script || ''}${nav}
+${o.toast ? '<div class="toast" id="toast" role="status" aria-live="polite"></div>\n' : ''}${o.script || ''}${nav}
 ${counter}
 </body>
 </html>
@@ -161,6 +161,8 @@ fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/
 ` }));
 urls.splice(1, 0, SITE + '/writing/', SITE + '/profile/');
 console.log('built /writing/ and /profile/');
+// Case pages for students, from tools/cases/
+urls.push(...require('./cases')({ fx, root, SITE, attr, page: simplePage, person, headerFor, curtain }));
 fs.writeFileSync(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n');
 console.log('sitemap:', urls.length, 'addresses');
 
