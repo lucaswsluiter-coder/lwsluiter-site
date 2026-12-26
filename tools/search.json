@@ -9,38 +9,47 @@
   },
   "chan-v-cresdon": {
     "title": "Chan v Cresdon (1989) 168 CLR 242 explained: case summary",
-    "description": "A plain-English guide to Chan v Cresdon for Property Law students in NSW: the facts, the decision, the dissent, and how to use it in an exam."
+    "description": "A plain-English guide to Chan v Cresdon for Property Law students in NSW: the facts, the decision, the dissent, and how to use it in an exam.",
+    "topic": "Equitable leases and guarantees"
   },
   "cassegrain-v-gerard-cassegrain": {
     "title": "Cassegrain v Gerard Cassegrain & Co [2015] HCA 2 explained",
-    "description": "A plain-English guide to Cassegrain for Property Law students in NSW: fraud, joint tenants, the $1 transfer and how to use it in an exam."
+    "description": "A plain-English guide to Cassegrain for Property Law students in NSW: fraud, joint tenants, the $1 transfer and how to use it in an exam.",
+    "topic": "Fraud and joint tenants"
   },
   "section-42-real-property-act": {
     "title": "Section 42 Real Property Act 1900 (NSW) explained",
-    "description": "What indefeasibility means, what happened in Breskvar v Wall, and the main exceptions to s 42. A plain-English guide for Property Law students in NSW."
+    "description": "What indefeasibility means, what happened in Breskvar v Wall, and the main exceptions to s 42. A plain-English guide for Property Law students in NSW.",
+    "topic": "Indefeasibility and its exceptions"
   },
   "kramer-v-stone": {
     "title": "Kramer v Stone [2024] HCA 48 explained: case summary",
-    "description": "A plain-English guide to Kramer v Stone for Property and Equity students: the four parts of proprietary estoppel, the dissent and how to use it in an exam."
+    "description": "A plain-English guide to Kramer v Stone for Property and Equity students: the four parts of proprietary estoppel, the dissent and how to use it in an exam.",
+    "topic": "Proprietary estoppel by encouragement"
   },
   "harris-v-digital-pulse": {
     "title": "Harris v Digital Pulse (2003) 56 NSWLR 298 explained",
-    "description": "Can equity punish? A plain-English guide to Harris v Digital Pulse and the fusion fallacy, for Equity and Trusts students in NSW."
+    "description": "Can equity punish? A plain-English guide to Harris v Digital Pulse and the fusion fallacy, for Equity and Trusts students in NSW.",
+    "topic": "Exemplary damages in equity"
   },
   "stubbings-v-jams-2": {
     "title": "Stubbings v Jams 2 [2022] HCA 6 explained: case summary",
-    "description": "A plain-English guide to Stubbings v Jams 2 for Contracts and Equity students: unconscionable conduct, and why the certificates didn’t help the lenders."
+    "description": "A plain-English guide to Stubbings v Jams 2 for Contracts and Equity students: unconscionable conduct, and why the certificates didn’t help the lenders.",
+    "topic": "Unconscionable conduct in lending"
   },
   "elisha-v-vision-australia": {
     "title": "Elisha v Vision Australia [2024] HCA 50 explained",
-    "description": "A plain-English guide to Elisha v Vision Australia for Contracts students: damages for psychiatric injury, Addis v Gramophone, remoteness and the dissent."
+    "description": "A plain-English guide to Elisha v Vision Australia for Contracts students: damages for psychiatric injury, Addis v Gramophone, remoteness and the dissent.",
+    "topic": "Psychiatric injury caused by a dismissal"
   },
   "bird-v-dp": {
     "title": "Bird v DP [2024] HCA 41 explained: vicarious liability",
-    "description": "A plain-English guide to Bird v DP for Torts students: vicarious liability, why ‘akin to employment’ isn’t enough, and how AA [2026] HCA 2 fits with it."
+    "description": "A plain-English guide to Bird v DP for Torts students: vicarious liability, why ‘akin to employment’ isn’t enough, and how AA [2026] HCA 2 fits with it.",
+    "topic": "Vicarious liability"
   },
   "section-232-corporations-act": {
     "title": "Section 232 Corporations Act explained: oppression remedy",
-    "description": "What counts as oppression, who can apply under s 234 and what a court can do under s 233. A plain-English guide for Corporations Law students."
+    "description": "What counts as oppression, who can apply under s 234 and what a court can do under s 233. A plain-English guide for Corporations Law students.",
+    "topic": "Oppression of members"
   }
 }

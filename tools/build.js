@@ -25,6 +25,8 @@ const attr = s => fx.esc(s).replace(/\s+/g, ' ').trim();
 // What Google shows for an essay: tools/search.json by web address, or the essay's own title and a shortened brief.
 // The page heading, the link previews and the brief itself are never changed.
 const SEARCH = JSON.parse(fs.readFileSync(path.join(__dirname, 'search.json'), 'utf8'));
+// The few words under a case's name on the Writing page
+ESSAYS.forEach(e => { e.topic = (SEARCH[e.s] || {}).topic || ''; });
 const shorten = (s, n = 155) => { s = s.replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const cut = s.slice(0, n), end = cut.lastIndexOf('. '); return end > 70 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:–-]+$/, '') + '…'; };
 
 const out = path.join(root, 'writing');
@@ -147,20 +149,22 @@ ${counter}
 </html>
 `;
 }
+// The menu bar turns navy while it's over a navy section
+const darkBar = `<script>
+(function () { var h = document.querySelector('header.site');
+  function f() { var d = false; [].forEach.call(document.querySelectorAll('.dk'), function (s) { var q = s.getBoundingClientRect(); if (q.top <= 30 && q.bottom > 30) d = true; }); h.classList.toggle('dark', d); }
+  f(); window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f); })();
+</script>
+`;
 const person = { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/', image: SITE + '/headshot.png', jobTitle: 'Law Clerk', alumniOf: { '@type': 'CollegeOrUniversity', name: 'Macquarie University' }, sameAs: ['https://www.linkedin.com/in/lucaswsluiter/'] };
-fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', cls: 'pg-writing', header: headerFor('writing'), main: fx.writing(),
+fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', cls: 'pg-writing', header: headerFor('writing', true), main: fx.writing(), script: darkBar,
   title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, and plain-English explanations of cases and sections for Australian law students.',
   ld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Writing', url: SITE + '/writing/', author: person } }));
 fs.mkdirSync(path.join(root, 'profile'), { recursive: true });
 fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/profile/', cls: 'pg-about', type: 'profile', header: headerFor('about', true), main: fx.about(),
   title: 'Profile | Lucas William Sluiter', desc: 'Lucas William Sluiter is a Law Clerk in Norwest and a Bachelor of Laws student at Macquarie University, with an interest in commercial disputes and finance.',
   ld: { '@context': 'https://schema.org', '@type': 'ProfilePage', url: SITE + '/profile/', mainEntity: person },
-  script: `<script>
-(function () { var h = document.querySelector('header.site');
-  function f() { var d = false; [].forEach.call(document.querySelectorAll('.dk'), function (s) { var q = s.getBoundingClientRect(); if (q.top <= 30 && q.bottom > 30) d = true; }); h.classList.toggle('dark', d); }
-  f(); window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f); })();
-</script>
-` }));
+  script: darkBar }));
 urls.splice(1, 0, SITE + '/writing/', SITE + '/profile/');
 console.log('built /writing/ and /profile/');
 if (ESSAYS.some(e => e.k === 'case')) fs.writeFileSync(path.join(root, 'cases', 'index.html'), `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Cases</title><link rel="canonical" href="${SITE}/writing/"><meta http-equiv="refresh" content="0; url=/writing/#cases"><script>location.replace('/writing/#cases')</script></head><body><a href="/writing/#cases">Cases</a></body></html>\n`);
