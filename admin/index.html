@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Essays | Lucas William Sluiter</title>
+<title>Writing | Lucas William Sluiter</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/admin/editor.css">
@@ -32,16 +32,16 @@
 
 <div id="home" hidden>
   <header class="top"><div class="in">
-    <h1>Essays</h1>
+    <h1>Writing</h1>
     <nav><button type="button" id="reply">Open a reply</button><a href="/admin/stats/">Readers</a><a href="/">View site</a><button type="button" id="out">Sign out</button></nav>
-    <button type="button" class="btn main" id="new">New essay</button>
+    <button type="button" class="btn quiet" id="newCase">New case</button><button type="button" class="btn main" id="new">New essay</button>
   </div></header>
   <main class="narrow" id="lists"></main>
 </div>
 
 <div id="desk" hidden>
   <header class="top desk"><div class="in">
-    <a class="back" href="#">← Essays</a>
+    <a class="back" href="#">← Writing</a>
     <span id="state" role="status"></span>
     <div class="seg" id="modes" role="group" aria-label="View"><button type="button" data-m="write" aria-pressed="true">Write</button><button type="button" data-m="look" aria-pressed="false">Preview</button></div>
     <button type="button" class="btn quiet" id="share">Share</button>
@@ -81,6 +81,7 @@
       <a href="#" data-to="pDetails">Date and address</a>
     </nav>
     <main>
+      <div class="seg" id="kinds" role="group" aria-label="Type"><button type="button" data-k="" aria-pressed="true">Essay</button><button type="button" data-k="case" aria-pressed="false">Case</button></div>
       <section id="pTitle"><h2>Title</h2><div id="title" class="ed"></div></section>
       <section id="pCatch"><h2>Catchwords</h2>
         <div class="catch"><input id="area" aria-label="Area of law" placeholder="Area" autocomplete="off"><span id="points"></span><input id="point" aria-label="Add a point" placeholder="Add a point, then press Enter" autocomplete="off"></div></section>
@@ -89,7 +90,7 @@
       <section id="pNote"><h2><label for="note">Note at the foot</label></h2><textarea id="note" rows="1" placeholder="Optional, such as your connection to a case."></textarea></section>
       <section id="pDetails"><h2>Date and address</h2>
         <div class="pair"><label for="date">Date shown</label><div><input type="date" id="date"><button type="button" class="btn quiet" id="todayBtn">Today</button><p class="say" id="dateSay"></p></div></div>
-        <div class="pair"><label for="slug">Web address</label><div><span class="addr"><span>lwsluiter.au/writing/</span><input id="slug" autocomplete="off" spellcheck="false"></span><p class="say" id="slugSay" role="status"></p></div></div></section>
+        <div class="pair"><label for="slug">Web address</label><div><span class="addr"><span id="addrDir">lwsluiter.au/writing/</span><input id="slug" autocomplete="off" spellcheck="false"></span><p class="say" id="slugSay" role="status"></p></div></div></section>
     </main>
   </div>
   <iframe id="look" title="Preview" hidden></iframe>

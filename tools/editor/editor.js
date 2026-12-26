@@ -9,7 +9,9 @@ import { place, find, unpack, unseal } from './track.js';
 const API = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-site', PRIVATE = 'https://api.github.com/repos/lucaswsluiter-coder/lwsluiter-drafts';
 // published essays are kept with the site; drafts in a private repository, once it's set up
 const PLACE = { pub: { root: API, file: 'data/essays.json' }, pri: { root: PRIVATE, file: 'drafts.json' } };
-const SITE = 'lwsluiter.au/writing/';
+const isCase = e => !!e && e.kind === 'case', dirOf = e => isCase(e) ? '/cases/' : '/writing/', SITE = 'lwsluiter.au', noun = e => isCase(e) ? 'case' : 'essay';
+// a new case page starts with the usual parts, ready to be filled in
+const PARTS = '## What happened\n\n## What the court had to work out\n\n## What the court decided\n\n## If you get asked about it in class\n\n## How to use it in an exam\n\n## What people get wrong\n\n## Is it still used?\n\n## Read it with';
 const FIELDS = ['title', 'slug', 'date', 'catchwords', 'brief', 'body', 'note'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -29,7 +31,7 @@ const plain = s => String(s || '').replace(/\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\([^)
 const slugOf = t => plain(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
 const suggest = t => { const p = plain(t), head = p.split(/:\s/)[0]; return slugOf(head.length > 8 ? head : p).split('-').slice(0, 9).join('-'); };
 const idOf = e => slugOf(e.slug || e.title || 'essay');
-const same = (a, b) => !!a && !!b && FIELDS.every(k => (a[k] || '') === (b[k] || '')) && !!a.draft === !!b.draft;
+const same = (a, b) => !!a && !!b && FIELDS.every(k => (a[k] || '') === (b[k] || '')) && isCase(a) === isCase(b) && !!a.draft === !!b.draft;
 const words = s => (String(s || '').match(/\S+/g) || []).filter(w => /[^#>*-]/.test(w)).length;
 const minutes = n => Math.max(1, Math.round(n / 220)) + ' minute read';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -93,7 +95,7 @@ const bin2 = u => { let o = ''; for (let i = 0; i < u.length; i += 8192) o += St
 const newKey = () => bin2(crypto.getRandomValues(new Uint8Array(16))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const linkFor = k => 'https://lwsluiter.au/draft/?' + k;
 const sharedPath = async k => 'shared/' + (await sha256('id:' + k)).slice(0, 24) + '.json';
-const stampOf = async e => (await sha256(JSON.stringify(FIELDS.filter(k => k !== 'slug').map(k => e[k] || '')))).slice(0, 16);
+const stampOf = async e => (await sha256(JSON.stringify([...FIELDS.filter(k => k !== 'slug').map(k => e[k] || ''), ...(isCase(e) ? ['case'] : [])]))).slice(0, 16);
 async function putShared(k, what) {
   const path = await sharedPath(k), raw = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   let body = null;
@@ -128,14 +130,14 @@ function library() {
   const rows = essays.map((e, n) => ({ id: idOf(e), e: work[idOf(e)] ? work[idOf(e)].e : e, saved: e, n, dirty: !!work[idOf(e)] }));
   const fresh = Object.keys(work).filter(id => !rows.some(r => r.id === id)).map(id => ({ id, e: work[id].e, saved: null, dirty: true }));
   const row = r => {
-    const w = words(r.e.body), bits = [r.e.date, w ? w.toLocaleString() + ' words' : 'Nothing written yet'].filter(Boolean);
+    const w = words(r.e.body), bits = [isCase(r.e) ? 'Case' : 'Essay', r.e.date, w ? w.toLocaleString() + ' words' : 'Nothing written yet'].filter(Boolean);
     return '<li><a href="#/' + r.id + '"><span class="t">' + (ital(r.e.title) || 'Untitled') + '</span><span class="m">' + bits.map(esc).join(' · ') + (r.dirty ? ' · <b>' + (r.saved ? 'Unsaved changes on this device' : 'Only on this device') + '</b>' : '') + (r.saved && r.saved.share ? ' · Shared by link' : '') + (reviews.some(x => x.id === r.id) ? ' · <b>Suggestions to go through</b>' : '') + '</span></a>' +
       (r.live ? '<span class="mv"><button type="button" data-mv="-1" data-id="' + r.id + '" aria-label="Move up" title="Move up"' + (r.first ? ' disabled' : '') + '>↑</button><button type="button" data-mv="1" data-id="' + r.id + '" aria-label="Move down" title="Move down"' + (r.last ? ' disabled' : '') + '>↓</button></span>' : '') + '</li>';
   };
   const live = rows.filter(r => !r.saved.draft); live.forEach((r, i) => { r.live = true; r.first = !i; r.last = i === live.length - 1; });
   const drafts = [...fresh, ...rows.filter(r => r.saved.draft)];
   $('lists').innerHTML =
-    '<section><h2>Drafts</h2>' + (drafts.length ? '<ul>' + drafts.map(row).join('') + '</ul>' : '<p class="none">No drafts. Start one with New essay.</p>') +
+    '<section><h2>Drafts</h2>' + (drafts.length ? '<ul>' + drafts.map(row).join('') + '</ul>' : '<p class="none">No drafts. Start one with New essay or New case.</p>') +
     (priv ? '' : '<div class="tuck"><p>Drafts you save are kept in a file that’s public on GitHub. Set up private drafts to fix that, and to share a draft by link.</p><button type="button" class="btn quiet" data-setup>Set up private drafts</button></div>') + '</section>' +
     '<section><h2>On the site</h2>' + (live.length ? '<ul>' + live.map(row).join('') + '</ul>' : '<p class="none">Nothing published yet.</p>') + '</section>';
 }
@@ -185,10 +187,17 @@ function open(id) {
   first = { title: writeInlineDoc(title.getJSON()), brief: writeInlineDoc(brief.getJSON()), body: writeBody(body.getJSON()), catchwords: catchText(), was: { ...e } };
   $('date').value = toIso(e.date); $('dateSay').textContent = e.date && !toIso(e.date) ? 'Shown as “' + e.date + '”' : '';
   $('slug').value = e.slug || ''; $('note').value = e.note || ''; grow($('note'));
-  loading = false; active = body; status(); outline(); tools(); $('otherBar').hidden = !(w && saved && !same(saved, w.base) && !same(saved, w.e));
+  kindly(); loading = false; active = body; status(); outline(); tools(); $('otherBar').hidden = !(w && saved && !same(saved, w.base) && !same(saved, w.e));
   window.scrollTo(0, 0);
   if (!w && !saved.title || !e.title) focus(title);
   at = ''; redraw();
+}
+// an essay and a case page have the same parts under slightly different names
+function kindly() {
+  const c = isCase(cur.e), w = (sel, t) => document.querySelectorAll(sel).forEach(n => { n.textContent = t; });
+  document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (c ? 'case' : ''))));
+  w('#pBrief > h2, #rail a[data-to=pBrief]', c ? 'The short version' : 'The argument in brief'); w('#pBody > h2, #rail a[data-to=pBody]', c ? 'Case page' : 'Essay');
+  $('addrDir').textContent = SITE + dirOf(cur.e); $('mDel').textContent = 'Delete ' + noun(cur.e);
 }
 function changed() {
   if (loading || !cur) return;
@@ -200,7 +209,7 @@ function changed() {
 let t; const later = () => { clearTimeout(t); t = setTimeout(flush, 350); };
 function flush() {
   clearTimeout(t); if (!cur) return;
-  const blank = !cur.base && !FIELDS.some(k => k !== 'date' && cur.e[k]);
+  const blank = !cur.base && !FIELDS.some(k => k !== 'date' && cur.e[k] && !(k === 'body' && cur.e[k] === PARTS));
   if ((cur.base && same(cur.e, cur.base)) || blank) delete work[cur.id]; else work[cur.id] = { e: cur.e, base: cur.base, at: Date.now() };
   if (!keepWork()) $('state').textContent = 'This browser won’t keep a copy. Save before you leave.';
 }
@@ -211,11 +220,11 @@ function status() {
   $('state').dataset.s = d ? 'open' : 'done';
   $('save').hidden = !!live; $('save').disabled = busy || !d; $('pub').textContent = live ? 'Update site' : 'Publish'; $('pub').disabled = busy || (live && !d);
   $('share').hidden = !!live; $('share').disabled = busy; $('share').textContent = cur.base && cur.base.share ? 'Shared' : 'Share'; $('mHide').hidden = !live; $('mUndo').hidden = !(d && cur.base); $('mView').hidden = !live;
-  if (live) $('mView').href = '/writing/' + idOf(cur.base) + '/';
+  if (live) $('mView').href = dirOf(cur.base) + idOf(cur.base) + '/';
   const n = words(cur.e.body); $('count').textContent = n.toLocaleString() + ' words · ' + minutes(n);
   $('slug').placeholder = suggest(cur.e.title) || 'set-from-the-title';
-  const moved = live && $('slug').value && slugOf($('slug').value) !== idOf(cur.base);
-  $('slugSay').textContent = moved ? 'This essay is already published. Changing its address breaks any link you’ve shared.' : clash() ? 'Another essay already uses this address.' : '';
+  const moved = live && (isCase(cur.e) !== isCase(cur.base) || $('slug').value && slugOf($('slug').value) !== idOf(cur.base));
+  $('slugSay').textContent = moved ? 'This ' + noun(cur.base) + ' is already published. Changing its address breaks any link you’ve shared.' : clash() ? 'Another essay already uses this address.' : '';
 }
 const slugNow = () => slugOf(cur.e.slug) || (cur.base && !cur.base.draft ? idOf(cur.base) : suggest(cur.e.title));
 const clash = () => { const s = slugNow(); return !!s && essays.some(e => idOf(e) === s && !(cur.base && idOf(e) === idOf(cur.base))); };
@@ -277,9 +286,9 @@ async function save(draft) {
   if (!cur.e.title) { toast('Give the essay a title first.'); focus(title); return; }
   if (clash()) { toast('Another essay already uses this web address. Change it first.'); $('slug').focus(); return; }
   if (going) {
-    const gaps = [!cur.e.body && 'the essay itself', !cur.e.brief && 'the argument in brief', !cur.e.catchwords && 'catchwords'].filter(Boolean);
+    const gaps = [!cur.e.body && 'the ' + noun(cur.e) + ' itself', !cur.e.brief && (isCase(cur.e) ? 'the short version' : 'the argument in brief'), !cur.e.catchwords && 'catchwords'].filter(Boolean);
     if (!cur.e.body) { toast('There’s nothing in the essay yet.'); focus(body); return; }
-    const a = await ask({ title: live ? 'Update this essay on the site?' : 'Publish this essay?', html: '<p class="big">' + ital(cur.e.title) + '</p><p>' + (live ? 'The new version replaces the one at ' : 'Anyone will be able to read it at ') + '<b>' + esc(SITE + slugNow()) + '</b>, dated ' + esc(cur.e.date || today()) + '.</p>' + (gaps.length ? '<p class="warn">Still empty: ' + gaps.join(' and ') + '.</p>' : ''), buttons: [['Keep editing', ''], ...(!live && cur.e.date && cur.e.date !== today() ? [['Publish, dated today', 'today']] : []), [live ? 'Update site' : 'Publish', 'yes', 'main']] });
+    const a = await ask({ title: (live ? 'Update this ' : 'Publish this ') + noun(cur.e) + (live ? ' on the site?' : '?'), html: '<p class="big">' + ital(cur.e.title) + '</p><p>' + (live ? 'The new version replaces the one at ' : 'Anyone will be able to read it at ') + '<b>' + esc(SITE + dirOf(cur.e) + slugNow()) + '</b>, dated ' + esc(cur.e.date || today()) + '.</p>' + (gaps.length ? '<p class="warn">Still empty: ' + gaps.join(' and ') + '.</p>' : ''), buttons: [['Keep editing', ''], ...(!live && cur.e.date && cur.e.date !== today() ? [['Publish, dated today', 'today']] : []), [live ? 'Update site' : 'Publish', 'yes', 'main']] });
     if (a === 'today') { cur.e.date = today(); $('date').value = toIso(cur.e.date); } else if (a !== 'yes') return;
   }
   if (draft && !priv) {
@@ -287,8 +296,8 @@ async function save(draft) {
     if (a === 'setup' ? !(await setup()) : a !== 'yes') return;
   }
   const me = cur, out = { ...me.e, draft: !!draft, slug: slugNow(), date: me.e.date || (going ? today() : '') }, base = me.base;
-  const clean = { title: out.title, slug: out.slug, date: out.date, catchwords: out.catchwords, brief: out.brief, body: out.body, note: out.note, draft: out.draft };
-  for (const k in base || {}) if (!(k in clean)) clean[k] = base[k];
+  const clean = { title: out.title, slug: out.slug, date: out.date, catchwords: out.catchwords, brief: out.brief, body: out.body, note: out.note, draft: out.draft, ...(isCase(out) ? { kind: 'case' } : {}) };
+  for (const k in base || {}) if (!(k in clean) && k !== 'kind') clean[k] = base[k];
   if (!draft) delete clean.share;
   const to = draft && priv ? 'pri' : 'pub', from = base ? placeOf(base) : to, key = base && base.share && base.share.k;
   const checked = (list, force) => { const i = base ? list.findIndex(e => idOf(e) === idOf(base)) : -1; if (i > -1 && !force && !same(list[i], base)) throw new Problem('changed', 'moved'); return i; };
@@ -301,7 +310,7 @@ async function save(draft) {
       return list;
     });
     // a link already sent out leads on to the published essay
-    if (!draft && key) await putShared(key, { to: clean.slug });
+    if (!draft && key) await putShared(key, { to: clean.slug, ...(isCase(clean) ? { kind: 'case' } : {}) });
     if (from !== to) await push(from, (live ? 'Take off the site: ' : 'Published: ') + plain(clean.title), list => list.filter(e => idOf(e) !== idOf(base)));
   };
   busy = true; status();
@@ -371,7 +380,7 @@ async function share(on) {
   const me = cur, old = me.base.share, k = old ? old.k : newKey(); let body;
   busy = true; status(); drawShare(); $('shareSay').textContent = on ? 'Making the shared copy…' : 'Stopping…';
   try {
-    const e = me.base, copy = on ? Object.fromEntries(FIELDS.filter(f => f !== 'slug').map(f => [f, e[f] || ''])) : null;
+    const e = me.base, copy = on ? { ...Object.fromEntries(FIELDS.filter(f => f !== 'slug').map(f => [f, e[f] || ''])), ...(isCase(e) ? { kind: 'case' } : {}) } : null;
     body = await putShared(k, copy);
     const share = on ? { k, at: today(), h: await stampOf(e) } : null;
     await push('pri', (on ? 'Share draft: ' : 'Stop sharing: ') + plain(e.title), l => l.map(x => { if (idOf(x) !== idOf(e)) return x; const y = { ...x }; if (share) y.share = share; else delete y.share; return y; }));
@@ -459,7 +468,7 @@ function route() {
   if (cur && cur.id !== id) { flush(); cur = null; }
   if (!id) { show('home'); library(); window.scrollTo(0, 0); } else if (!cur) open(id);
 }
-function create() { const id = 'new-' + Date.now().toString(36); work[id] = { e: { title: '', slug: '', date: today(), catchwords: '', brief: '', body: '', note: '', draft: true }, base: null, at: Date.now() }; location.hash = '#/' + id; }
+function create(kind) { const id = 'new-' + Date.now().toString(36); work[id] = { e: { title: '', slug: '', date: today(), catchwords: '', brief: '', body: kind === 'case' ? PARTS : '', note: '', draft: true, ...(kind === 'case' ? { kind } : {}) }, base: null, at: Date.now() }; location.hash = '#/' + id; }
 const grow = a => { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2 + 'px'; };
 async function start() {
   if (!token()) { show('gate'); return; }
@@ -475,13 +484,14 @@ body = make($('body'), 'Essay', 'Start writing, or paste from Word or Google Doc
 
 $('gateForm').onsubmit = async ev => { ev.preventDefault(); const v = $('tok').value.trim(); if (!v) return; memToken = v; $('gateMsg').textContent = ''; $('gateGo').disabled = true;
   try { await pull(); store.set('lws-editor.token', v); $('tok').value = ''; loaded = true; route(); } catch (x) { memToken = ''; $('gateMsg').textContent = x.code === 401 ? 'GitHub didn’t recognise that key. Copy it again and retry.' : x.message; } finally { $('gateGo').disabled = false; } };
-$('new').onclick = create;
+$('new').onclick = () => create(); $('newCase').onclick = () => create('case');
 $('out').onclick = async () => { const a = await ask({ title: 'Sign out?', html: '<p>Anything not saved stays on this device for when you sign back in.</p>', buttons: [['Stay', ''], ['Sign out', 'yes', 'main']] }); if (a === 'yes') { memToken = ''; store.del('lws-editor.token'); store.del('sveltia-cms.user'); show('gate'); } };
 $('lists').onclick = ev => { if (ev.target.closest('[data-setup]')) { setup(); return; } const b = ev.target.closest('[data-mv]'); if (!b) return; document.querySelectorAll('[data-mv]').forEach(x => { x.disabled = true; }); move(b.dataset.id, +b.dataset.mv); };
 $('tools').onmousedown = ev => { if (ev.target.closest('button')) ev.preventDefault(); };
 $('tools').onclick = ev => { const b = ev.target.closest('[data-c]'); if (!b || b.disabled) return; if (b.dataset.c === 'link') doLink(); else CMDS[b.dataset.c].run(active.chain().focus()).run(); };
 $('linkForm').onsubmit = ev => { ev.preventDefault(); setLink($('linkUrl').value.trim()); };
 $('linkOff').onclick = () => setLink(''); $('linkNo').onclick = () => $('linkBox').close();
+$('kinds').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.k) cur.e.kind = 'case'; else delete cur.e.kind; kindly(); changed(); };
 $('modes').onclick = ev => { const b = ev.target.closest('button'); if (b) mode(b.dataset.m); };
 $('area').oninput = ev => { area = ev.target.value.toUpperCase().replace(/\s[–—-]\s/g, ' '); changed(); };
 $('area').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('point').focus(); } };
@@ -495,11 +505,11 @@ $('save').onclick = () => save(true); $('pub').onclick = () => save(false);
 $('menuBtn').onclick = ev => { ev.stopPropagation(); const o = $('menu').hidden; $('menu').hidden = !o; $('menuBtn').setAttribute('aria-expanded', String(o)); };
 const shut = () => { $('menu').hidden = true; $('menuBtn').setAttribute('aria-expanded', 'false'); };
 document.addEventListener('click', shut);
-$('mHide').onclick = async () => { const a = await ask({ title: 'Take this essay off the site?', html: '<p>It goes back to your drafts, and links to it stop working until you publish it again.</p>', buttons: [['Keep it up', ''], ['Take it off', 'yes', 'main']] }); if (a === 'yes') save(true); };
+$('mHide').onclick = async () => { const a = await ask({ title: 'Take this ' + noun(cur.e) + ' off the site?', html: '<p>It goes back to your drafts, and links to it stop working until you publish it again.</p>', buttons: [['Keep it up', ''], ['Take it off', 'yes', 'main']] }); if (a === 'yes') save(true); };
 $('mUndo').onclick = async () => { const a = await ask({ title: 'Discard your changes?', html: '<p>The essay goes back to the last saved version.</p>', buttons: [['Keep them', ''], ['Discard', 'yes', 'main']] }); if (a === 'yes') drop(); };
 $('mDel').onclick = async () => {
   const live = cur.base && !cur.base.draft, me = cur;
-  const a = await ask({ title: 'Delete this essay?', html: '<p class="big">' + (ital(me.e.title) || 'Untitled') + '</p><p>' + (live ? 'It’ll come off the site as well.' : me.base ? 'It’ll be removed from your drafts.' : 'It’s only on this device, so it can’t be recovered.') + '</p>', buttons: [['Keep it', ''], ['Delete', 'yes', 'main']] });
+  const a = await ask({ title: 'Delete this ' + noun(me.e) + '?', html: '<p class="big">' + (ital(me.e.title) || 'Untitled') + '</p><p>' + (live ? 'It’ll come off the site as well.' : me.base ? 'It’ll be removed from your drafts.' : 'It’s only on this device, so it can’t be recovered.') + '</p>', buttons: [['Keep it', ''], ['Delete', 'yes', 'main']] });
   if (a !== 'yes') return;
   try { if (me.base && me.base.share) await putShared(me.base.share.k, null); if (me.base) await push(placeOf(me.base), 'Delete essay: ' + plain(me.base.title), l => l.filter(e => idOf(e) !== idOf(me.base))); delete work[me.id]; keepWork(); reviews = reviews.filter(r => r.id !== me.id); keepReviews(); cur = null; location.hash = ''; toast('Deleted'); } catch (x) { fail(x); }
 };

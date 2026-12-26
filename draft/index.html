@@ -31,7 +31,7 @@
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: Uint8Array.from(a[0].iv.match(/../g), function (x) { return parseInt(x, 16); }) }, a[1], un64(a[0].data));
   }).then(function (b) {
     var e = JSON.parse(new TextDecoder().decode(b));
-    if (e.to) { location.replace('/writing/' + e.to + '/'); return; }
+    if (e.to) { location.replace((e.kind === 'case' ? '/cases/' : '/writing/') + e.to + '/'); return; }
     return fetch('/index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (h) {
       function cut(a, b) { var i = h.indexOf(a); return h.slice(i + a.length, h.indexOf(b, i)); }
       var st = document.createElement('style'); st.textContent = cut('<style>', '</style>') + ' [hidden] { display: none !important; } .paras .n { cursor: default; text-decoration: none !important; } .by .go a { overflow-wrap: anywhere; } .suggest { padding: 11px 18px; border: 0; border-radius: 3px; background: var(--ink); color: var(--paper); font: 500 15px/1.2 var(--ui); cursor: pointer; } .suggest:hover { background: var(--ox); } .dock { position: fixed; right: 24px; bottom: 24px; z-index: 5; box-shadow: 0 8px 26px rgba(0,0,0,.22); border-radius: 3px; } @media print { .dock { display: none; } }'; document.head.appendChild(st);

@@ -8,7 +8,7 @@ const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); i
 const style = between('<style>', '</style>');
 const pure = between('/*<pure>*/', '/*</pure>*/');
 const ESSAYS = [];
-const fx = new Function('ESSAYS', 'HEAD', 'BODY', pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm, writing: writing, about: about, ital: ital, parseBody: parseBody, figure: figure, tip: tip };')(ESSAYS, '/headshot.png', '/portrait.png');
+const fx = new Function('ESSAYS', 'HEAD', 'BODY', pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm, writing: writing, about: about };')(ESSAYS, '/headshot.png', '/portrait.png');
 const headerRaw = '<header class="site">' + between('<header class="site">', '</header>') + '</header>';
 const headerFor = (k, dark) => headerRaw.replace('data-k="' + k + '"', 'data-k="' + k + '" aria-current="page"').replace('<header class="site">', dark ? '<header class="site dark">' : '<header class="site">');
 const header = headerFor('writing');
@@ -31,6 +31,8 @@ const out = path.join(root, 'writing');
 fs.rmSync(out, { recursive: true, force: true });
 fs.rmSync(path.join(root, 'profile'), { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
+// Case pages for students sit at /cases/<slug>/. They're listed on the Writing page, so /cases/ itself leads there.
+fs.rmSync(path.join(root, 'cases'), { recursive: true, force: true });
 const urls = [SITE + '/'];
 
 // Link-preview cards, one per essay (needs Python with Pillow; without it the general card is used)
@@ -44,7 +46,7 @@ const cardFor = s => fs.existsSync(path.join(cards, s + '.png')) ? SITE + '/card
 
 
 for (const e of ESSAYS) {
-  const url = SITE + '/writing/' + e.s + '/', title = fx.plain(e.t), desc = fx.plain(e.brief || title), g = SEARCH[e.s] || {};
+  const dir = e.k === 'case' ? 'cases' : 'writing', url = SITE + '/' + dir + '/' + e.s + '/', title = fx.plain(e.t), desc = fx.plain(e.brief || title), g = SEARCH[e.s] || {};
   const t = Date.parse(e.d + ' UTC'), iso = isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
   const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, url: url, mainEntityOfPage: url, image: cardFor(e.s),
     author: { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/' }, publisher: { '@type': 'Person', name: 'Lucas William Sluiter' } };
@@ -96,14 +98,14 @@ ${counter}
 </body>
 </html>
 `;
-  fs.mkdirSync(path.join(out, e.s), { recursive: true });
-  fs.writeFileSync(path.join(out, e.s, 'index.html'), page);
+  fs.mkdirSync(path.join(root, dir, e.s), { recursive: true });
+  fs.writeFileSync(path.join(root, dir, e.s, 'index.html'), page);
   urls.push(url);
-  console.log('built', '/writing/' + e.s + '/');
+  console.log('built', '/' + dir + '/' + e.s + '/');
   // an essay given a short address keeps its long one working
   if (e.long && e.long !== e.s && !ESSAYS.some(x => x.s === e.long)) {
-    fs.mkdirSync(path.join(out, e.long), { recursive: true });
-    fs.writeFileSync(path.join(out, e.long, 'index.html'), `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${attr(title)}</title><link rel="canonical" href="${url}"><meta http-equiv="refresh" content="0; url=/writing/${e.s}/"><script>location.replace('/writing/${e.s}/' + location.hash)</script></head><body><a href="/writing/${e.s}/">${attr(title)}</a></body></html>\n`);
+    fs.mkdirSync(path.join(root, dir, e.long), { recursive: true });
+    fs.writeFileSync(path.join(root, dir, e.long, 'index.html'), `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${attr(title)}</title><link rel="canonical" href="${url}"><meta http-equiv="refresh" content="0; url=/${dir}/${e.s}/"><script>location.replace('/${dir}/${e.s}/' + location.hash)</script></head><body><a href="/${dir}/${e.s}/">${attr(title)}</a></body></html>\n`);
   }
 }
 // The Writing list and the Profile as pages of their own
@@ -118,7 +120,7 @@ ${arrive}
 <title>${attr(o.title)}</title>
 <meta name="description" content="${attr(o.desc)}">
 <meta name="author" content="Lucas William Sluiter">
-${o.hide ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${url}">
+<link rel="canonical" href="${url}">
 <link rel="alternate" type="application/rss+xml" title="Essays by Lucas William Sluiter" href="/feed.xml">
 <meta property="og:type" content="${o.type || 'website'}">
 <meta property="og:title" content="${attr(o.title)}">
@@ -132,14 +134,14 @@ ${o.hide ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical"
 ${icon}
 ${o.ld ? '<script type="application/ld+json">' + JSON.stringify(o.ld).replace(/</g, '\\u003c') + '</script>\n' : ''}<link rel="preload" href="/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>${style}</style>${o.head || ''}
+<style>${style}</style>
 </head>
 <body class="${o.cls}">
 ${curtain}
 ${o.header}
 <main id="view">${o.main}</main>
 ${footer}
-${o.toast ? '<div class="toast" id="toast" role="status" aria-live="polite"></div>\n' : ''}${o.script || ''}${nav}
+${o.script || ''}${nav}
 ${counter}
 </body>
 </html>
@@ -147,7 +149,7 @@ ${counter}
 }
 const person = { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/', image: SITE + '/headshot.png', jobTitle: 'Law Clerk', alumniOf: { '@type': 'CollegeOrUniversity', name: 'Macquarie University' }, sameAs: ['https://www.linkedin.com/in/lucaswsluiter/'] };
 fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', cls: 'pg-writing', header: headerFor('writing'), main: fx.writing(),
-  title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, including artificial intelligence in the courts and family provision.',
+  title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, and plain-English explanations of cases for Australian law students.',
   ld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Writing', url: SITE + '/writing/', author: person } }));
 fs.mkdirSync(path.join(root, 'profile'), { recursive: true });
 fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/profile/', cls: 'pg-about', type: 'profile', header: headerFor('about', true), main: fx.about(),
@@ -161,13 +163,12 @@ fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/
 ` }));
 urls.splice(1, 0, SITE + '/writing/', SITE + '/profile/');
 console.log('built /writing/ and /profile/');
-// Case pages for students, from tools/cases/
-urls.push(...require('./cases')({ fx, root, SITE, attr, page: simplePage, person, headerFor, curtain }));
+if (ESSAYS.some(e => e.k === 'case')) fs.writeFileSync(path.join(root, 'cases', 'index.html'), `<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Cases</title><link rel="canonical" href="${SITE}/writing/"><meta http-equiv="refresh" content="0; url=/writing/#cases"><script>location.replace('/writing/#cases')</script></head><body><a href="/writing/#cases">Cases</a></body></html>\n`);
 fs.writeFileSync(path.join(root, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => '  <url><loc>' + u + '</loc></url>').join('\n') + '\n</urlset>\n');
 console.log('sitemap:', urls.length, 'addresses');
 
 // RSS feed, so readers can subscribe
-const items = ESSAYS.map(e => { const u = SITE + '/writing/' + e.s + '/', t = Date.parse(e.d + ' UTC');
+const items = ESSAYS.map(e => { const u = SITE + (e.k === 'case' ? '/cases/' : '/writing/') + e.s + '/', t = Date.parse(e.d + ' UTC');
   return '<item><title>' + attr(fx.plain(e.t)) + '</title><link>' + u + '</link><guid isPermaLink="true">' + u + '</guid>' + (isNaN(t) ? '' : '<pubDate>' + new Date(t).toUTCString() + '</pubDate>') + '<description>' + attr(fx.plain(e.brief)) + '</description></item>'; });
 fs.writeFileSync(path.join(root, 'feed.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>\n<title>Lucas William Sluiter</title>\n<link>' + SITE + '/writing/</link>\n<atom:link href="' + SITE + '/feed.xml" rel="self" type="application/rss+xml"/>\n<description>Essays on law, finance and technology.</description>\n<language>en-au</language>\n' + items.join('\n') + '\n</channel></rss>\n');
 console.log('feed:', items.length, 'essays');
