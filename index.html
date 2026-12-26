@@ -487,7 +487,7 @@ function caseBody(p) {
 function share(e) { return '<button class="share" type="button" data-share="https://lwsluiter.au' + linkTo(e) + '" data-title="' + esc(plain(e.t)) + '">Share</button>'; }
 function essay(e) {
   var c = e.k === 'case';
-  return '<div class="wrap"><article class="essay' + (c ? ' case' : '') + '"><div class="crumb"><a href="/writing/">Writing</a> / ' + (c ? '<a href="/writing/#cases">Cases</a> / ' : '') + esc(e.d) + '</div><h1>' + ital(e.t) + '</h1>' + catchwords(e.c) + '<div class="meta">By Lucas W. Sluiter. ' + esc(e.m) + '.' + share(e) + '</div>' +
+  return '<div class="wrap"><article class="essay' + (c ? ' case' : '') + '"><div class="crumb"><a href="/writing/">Writing</a> / ' + (c ? '<a href="/writing/#cases">Cases</a>' : esc(e.d)) + '</div><h1>' + ital(e.t) + '</h1>' + catchwords(e.c) + '<div class="meta">By Lucas W. Sluiter. ' + esc(e.m) + '.' + (c && e.d ? ' Last updated ' + esc(e.d.replace(/^\d+\s+/, '')) + '.' : '') + share(e) + '</div>' +
     '<div class="brief"><h2>' + (c ? 'The short version' : 'The argument in brief') + '</h2><p>' + ital(e.brief) + '</p></div>' +
     (c ? '<div class="body">' + caseBody(e.p) + '</div>' : '<ol class="paras">' + paras(e.p) + '</ol>') +
     (function () { var all = ESSAYS.filter(function (x) { return x.k === e.k; }), i = all.indexOf(e), last = i === all.length - 1, nx = i < 0 || all.length < 2 ? null : all[last ? 0 : i + 1];
@@ -518,7 +518,7 @@ function norm(e) {
   return { k: e.kind === 'case' ? 'case' : 'essay', s: slugOf(e.slug || e.title || 'essay'), long: slugOf(e.title || 'essay'), t: e.title || 'Untitled', d: e.date || '', m: Math.max(1, Math.round(words / 220)) + ' minute read',
     c: String(e.catchwords || '').split(/\s+[–—-]\s+/).map(function (x) { return x.trim(); }).filter(Boolean), brief: e.brief || '', note: e.note || '', p: parseBody(e.body) };
 }
-function entry(e, tag) { return '<a class="entry" data-kind="' + e.k + '" href="' + linkTo(e) + '"><div class="when">' + esc(e.d) + '<br>' + esc(e.m) + '</div><div><' + tag + '>' + ital(e.t) + '</' + tag + '>' + catchwords(e.c) + '</div></a>'; }
+function entry(e, tag) { return '<a class="entry" data-kind="' + e.k + '" href="' + linkTo(e) + '"><div class="when">' + (e.k === 'case' ? 'Case' : esc(e.d)) + '<br>' + esc(e.m) + '</div><div><' + tag + '>' + ital(e.t) + '</' + tag + '>' + catchwords(e.c) + '</div></a>'; }
 var SOON = '<div class="entry soon"><div class="when">In preparation</div><div><h3>The first essay is being written.</h3><div class="catch">It will appear here when it is published.</div></div></div>';
 function writing() {
   return '<div class="wrap"><section class="pagehead"><h1>Writing</h1><p>The articles here concern the law, and at times the economics behind it. Some explore emerging and unsettled areas, including equity, technology, succession and finance. Others explain cases that come up again and again in a law degree, in plain English.</p></section>' +

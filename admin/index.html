@@ -89,7 +89,8 @@
       <section id="pBody"><h2>Essay</h2><div id="body" class="ed"></div></section>
       <section id="pNote"><h2><label for="note">Note at the foot</label></h2><textarea id="note" rows="1" placeholder="Optional, such as your connection to a case."></textarea></section>
       <section id="pDetails"><h2>Date and address</h2>
-        <div class="pair"><label for="date">Date shown</label><div><input type="date" id="date"><button type="button" class="btn quiet" id="todayBtn">Today</button><p class="say" id="dateSay"></p></div></div>
+        <div class="pair" id="caseDate" hidden><span>Last updated</span><div><p class="say">Changes by itself whenever you publish or update this case.</p></div></div>
+        <div class="pair" id="dateRow"><label for="date">Date shown</label><div><input type="date" id="date"><button type="button" class="btn quiet" id="todayBtn">Today</button><p class="say" id="dateSay"></p></div></div>
         <div class="pair"><label for="slug">Web address</label><div><span class="addr"><span id="addrDir">lwsluiter.au/writing/</span><input id="slug" autocomplete="off" spellcheck="false"></span><p class="say" id="slugSay" role="status"></p></div></div></section>
     </main>
   </div>

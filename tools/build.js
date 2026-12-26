@@ -39,7 +39,7 @@ const urls = [SITE + '/'];
 const cards = path.join(root, 'cards');
 fs.rmSync(cards, { recursive: true, force: true });
 if (ESSAYS.length) {
-  const r = spawnSync('python3', [path.join(__dirname, 'card.py')], { input: JSON.stringify(ESSAYS.map(e => ({ s: e.s, t: e.t, d: e.d, k: (e.c && e.c[0]) || '' }))), encoding: 'utf8' });
+  const r = spawnSync('python3', [path.join(__dirname, 'card.py')], { input: JSON.stringify(ESSAYS.map(e => ({ s: e.s, t: e.t, d: e.k === 'case' ? '' : e.d, k: (e.c && e.c[0]) || '' }))), encoding: 'utf8' });
   console.log(r.status === 0 ? r.stdout.trim() : 'cards skipped: ' + String(r.stderr || r.error || '').trim().split('\n').pop());
 }
 const cardFor = s => fs.existsSync(path.join(cards, s + '.png')) ? SITE + '/cards/' + s + '.png' : SITE + '/og.png';
@@ -50,7 +50,7 @@ for (const e of ESSAYS) {
   const t = Date.parse(e.d + ' UTC'), iso = isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
   const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, url: url, mainEntityOfPage: url, image: cardFor(e.s),
     author: { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/' }, publisher: { '@type': 'Person', name: 'Lucas William Sluiter' } };
-  if (iso) ld.datePublished = iso;
+  if (iso) ld[e.k === 'case' ? 'dateModified' : 'datePublished'] = iso; // a case page only says when it was last updated
   const page = `<!DOCTYPE html>
 <html lang="en-AU" class="wf">
 <head>
@@ -71,7 +71,7 @@ ${arrive}
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Lucas William Sluiter">
-${iso ? '<meta property="article:published_time" content="' + iso + '">\n' : ''}<meta name="twitter:card" content="summary_large_image">
+${iso ? '<meta property="article:' + (e.k === 'case' ? 'modified' : 'published') + '_time" content="' + iso + '">\n' : ''}<meta name="twitter:card" content="summary_large_image">
 ${icon}
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <link rel="preload" href="/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -169,6 +169,6 @@ console.log('sitemap:', urls.length, 'addresses');
 
 // RSS feed, so readers can subscribe
 const items = ESSAYS.map(e => { const u = SITE + (e.k === 'case' ? '/cases/' : '/writing/') + e.s + '/', t = Date.parse(e.d + ' UTC');
-  return '<item><title>' + attr(fx.plain(e.t)) + '</title><link>' + u + '</link><guid isPermaLink="true">' + u + '</guid>' + (isNaN(t) ? '' : '<pubDate>' + new Date(t).toUTCString() + '</pubDate>') + '<description>' + attr(fx.plain(e.brief)) + '</description></item>'; });
+  return '<item><title>' + attr(fx.plain(e.t)) + '</title><link>' + u + '</link><guid isPermaLink="true">' + u + '</guid>' + (isNaN(t) || e.k === 'case' ? '' : '<pubDate>' + new Date(t).toUTCString() + '</pubDate>') + '<description>' + attr(fx.plain(e.brief)) + '</description></item>'; });
 fs.writeFileSync(path.join(root, 'feed.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>\n<title>Lucas William Sluiter</title>\n<link>' + SITE + '/writing/</link>\n<atom:link href="' + SITE + '/feed.xml" rel="self" type="application/rss+xml"/>\n<description>Essays on law, finance and technology.</description>\n<language>en-au</language>\n' + items.join('\n') + '\n</channel></rss>\n');
 console.log('feed:', items.length, 'essays');

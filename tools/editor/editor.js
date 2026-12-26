@@ -130,7 +130,7 @@ function library() {
   const rows = essays.map((e, n) => ({ id: idOf(e), e: work[idOf(e)] ? work[idOf(e)].e : e, saved: e, n, dirty: !!work[idOf(e)] }));
   const fresh = Object.keys(work).filter(id => !rows.some(r => r.id === id)).map(id => ({ id, e: work[id].e, saved: null, dirty: true }));
   const row = r => {
-    const w = words(r.e.body), bits = [isCase(r.e) ? 'Case' : 'Essay', r.e.date, w ? w.toLocaleString() + ' words' : 'Nothing written yet'].filter(Boolean);
+    const w = words(r.e.body), bits = [isCase(r.e) ? 'Case' : 'Essay', isCase(r.e) ? '' : r.e.date, w ? w.toLocaleString() + ' words' : 'Nothing written yet'].filter(Boolean);
     return '<li><a href="#/' + r.id + '"><span class="t">' + (ital(r.e.title) || 'Untitled') + '</span><span class="m">' + bits.map(esc).join(' · ') + (r.dirty ? ' · <b>' + (r.saved ? 'Unsaved changes on this device' : 'Only on this device') + '</b>' : '') + (r.saved && r.saved.share ? ' · Shared by link' : '') + (reviews.some(x => x.id === r.id) ? ' · <b>Suggestions to go through</b>' : '') + '</span></a>' +
       (r.live ? '<span class="mv"><button type="button" data-mv="-1" data-id="' + r.id + '" aria-label="Move up" title="Move up"' + (r.first ? ' disabled' : '') + '>↑</button><button type="button" data-mv="1" data-id="' + r.id + '" aria-label="Move down" title="Move down"' + (r.last ? ' disabled' : '') + '>↓</button></span>' : '') + '</li>';
   };
@@ -198,6 +198,7 @@ function kindly() {
   document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (c ? 'case' : ''))));
   w('#pBrief > h2, #rail a[data-to=pBrief]', c ? 'The short version' : 'The argument in brief'); w('#pBody > h2, #rail a[data-to=pBody]', c ? 'Case page' : 'Essay');
   $('addrDir').textContent = SITE + dirOf(cur.e); $('mDel').textContent = 'Delete ' + noun(cur.e);
+  $('dateRow').hidden = c; $('caseDate').hidden = !c; // a case page has no date of its own, only 'Last updated', which keeps itself right
 }
 function changed() {
   if (loading || !cur) return;
@@ -288,14 +289,14 @@ async function save(draft) {
   if (going) {
     const gaps = [!cur.e.body && 'the ' + noun(cur.e) + ' itself', !cur.e.brief && (isCase(cur.e) ? 'the short version' : 'the argument in brief'), !cur.e.catchwords && 'catchwords'].filter(Boolean);
     if (!cur.e.body) { toast('There’s nothing in the essay yet.'); focus(body); return; }
-    const a = await ask({ title: (live ? 'Update this ' : 'Publish this ') + noun(cur.e) + (live ? ' on the site?' : '?'), html: '<p class="big">' + ital(cur.e.title) + '</p><p>' + (live ? 'The new version replaces the one at ' : 'Anyone will be able to read it at ') + '<b>' + esc(SITE + dirOf(cur.e) + slugNow()) + '</b>, dated ' + esc(cur.e.date || today()) + '.</p>' + (gaps.length ? '<p class="warn">Still empty: ' + gaps.join(' and ') + '.</p>' : ''), buttons: [['Keep editing', ''], ...(!live && cur.e.date && cur.e.date !== today() ? [['Publish, dated today', 'today']] : []), [live ? 'Update site' : 'Publish', 'yes', 'main']] });
+    const a = await ask({ title: (live ? 'Update this ' : 'Publish this ') + noun(cur.e) + (live ? ' on the site?' : '?'), html: '<p class="big">' + ital(cur.e.title) + '</p><p>' + (live ? 'The new version replaces the one at ' : 'Anyone will be able to read it at ') + '<b>' + esc(SITE + dirOf(cur.e) + slugNow()) + '</b>, ' + (isCase(cur.e) ? 'marked “Last updated ' + esc(today().replace(/^\d+\s+/, '')) + '”' : 'dated ' + esc(cur.e.date || today())) + '.</p>' + (gaps.length ? '<p class="warn">Still empty: ' + gaps.join(' and ') + '.</p>' : ''), buttons: [['Keep editing', ''], ...(!live && !isCase(cur.e) && cur.e.date && cur.e.date !== today() ? [['Publish, dated today', 'today']] : []), [live ? 'Update site' : 'Publish', 'yes', 'main']] });
     if (a === 'today') { cur.e.date = today(); $('date').value = toIso(cur.e.date); } else if (a !== 'yes') return;
   }
   if (draft && !priv) {
     const a = await ask({ title: 'Save this draft publicly?', html: '<p>Private drafts aren’t set up for this sign-in, so the draft would go in a file that’s public on GitHub. It’s already kept on this device.</p>', buttons: [['Cancel', ''], ['Save anyway', 'yes'], ['Set up private drafts', 'setup', 'main']] });
     if (a === 'setup' ? !(await setup()) : a !== 'yes') return;
   }
-  const me = cur, out = { ...me.e, draft: !!draft, slug: slugNow(), date: me.e.date || (going ? today() : '') }, base = me.base;
+  const me = cur, out = { ...me.e, draft: !!draft, slug: slugNow(), date: going && isCase(me.e) ? today() : me.e.date || (going ? today() : '') }, base = me.base;
   const clean = { title: out.title, slug: out.slug, date: out.date, catchwords: out.catchwords, brief: out.brief, body: out.body, note: out.note, draft: out.draft, ...(isCase(out) ? { kind: 'case' } : {}) };
   for (const k in base || {}) if (!(k in clean) && k !== 'kind') clean[k] = base[k];
   if (!draft) delete clean.share;
