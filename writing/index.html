@@ -353,7 +353,7 @@
   var c = document.getElementById('curtain'), d = document.documentElement, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, lifted = false;
   function lift() { if (lifted) return; lifted = true; c.className = 'curtain held'; d.classList.remove('arriving'); void c.offsetWidth; c.className = 'curtain out'; setTimeout(function () { c.className = 'curtain'; }, 640); }
   if (d.classList.contains('arriving')) { setTimeout(lift, 1100); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(lift, 160); }); else setTimeout(lift, 160); }
-  function labelFor(a, p) { var t = a.querySelector && a.querySelector('h2, h3'); if (t) return t.textContent; return p === '/' ? 'Lucas William Sluiter' : p.indexOf('/profile') === 0 ? 'Profile' : 'Writing'; }
+  function labelFor(a, p) { var t = a.querySelector && a.querySelector('h2, h3'); if (t) return t.textContent; return p === '/' ? 'Lucas William Sluiter' : p.indexOf('/profile') === 0 ? 'Profile' : p.indexOf('/cases') === 0 ? 'Cases' : 'Writing'; }
   document.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || still) return;
     var a = e.target.closest && e.target.closest('a[href]'), u; if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
