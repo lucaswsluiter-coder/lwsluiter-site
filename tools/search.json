@@ -10,5 +10,37 @@
   "chan-v-cresdon": {
     "title": "Chan v Cresdon (1989) 168 CLR 242 explained: case summary",
     "description": "A plain-English student guide to Chan v Cresdon for Property Law (Macquarie LAWS2200): the facts, the decision, and how to use it in an exam."
+  },
+  "cassegrain-v-gerard-cassegrain": {
+    "title": "Cassegrain v Gerard Cassegrain & Co [2015] HCA 2 explained",
+    "description": "A plain-English student guide to Cassegrain for Property Law (Macquarie LAWS2200): fraud, joint tenants, the $1 transfer and how to use it in an exam."
+  },
+  "section-42-real-property-act": {
+    "title": "Section 42 Real Property Act 1900 (NSW) explained",
+    "description": "What indefeasibility means, what happened in Breskvar v Wall, and every main exception to s 42. A student guide for Property Law (Macquarie LAWS2200)."
+  },
+  "kramer-v-stone": {
+    "title": "Kramer v Stone [2024] HCA 48 explained: case summary",
+    "description": "A plain-English student guide to Kramer v Stone: the promised farm, the four parts of proprietary estoppel, the dissent and how to use it in an exam."
+  },
+  "harris-v-digital-pulse": {
+    "title": "Harris v Digital Pulse (2003) 56 NSWLR 298 explained",
+    "description": "Can equity punish? A plain-English student guide to Harris v Digital Pulse and the fusion fallacy, for Equity and Trusts (Macquarie LAWS2500)."
+  },
+  "stubbings-v-jams-2": {
+    "title": "Stubbings v Jams 2 [2022] HCA 6 explained: case summary",
+    "description": "A plain-English student guide to Stubbings v Jams 2: unconscionable conduct, asset-based lending, and why the advice certificates didn’t help."
+  },
+  "elisha-v-vision-australia": {
+    "title": "Elisha v Vision Australia [2024] HCA 50 explained",
+    "description": "A plain-English student guide to Elisha v Vision Australia: contract damages for psychiatric injury, Addis v Gramophone, remoteness and the dissent."
+  },
+  "bird-v-dp": {
+    "title": "Bird v DP [2024] HCA 41 explained: vicarious liability",
+    "description": "A plain-English student guide to Bird v DP for Torts (Macquarie LAWS2400): why ‘akin to employment’ isn’t enough, and how AA [2026] HCA 2 fits with it."
+  },
+  "section-232-corporations-act": {
+    "title": "Section 232 Corporations Act explained: oppression remedy",
+    "description": "What counts as oppression, who can apply under s 234 and what a court can do under s 233. A student guide with Wayde and Sanford (Macquarie LAWS2300)."
   }
 }

@@ -149,7 +149,7 @@ ${counter}
 }
 const person = { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/', image: SITE + '/headshot.png', jobTitle: 'Law Clerk', alumniOf: { '@type': 'CollegeOrUniversity', name: 'Macquarie University' }, sameAs: ['https://www.linkedin.com/in/lucaswsluiter/'] };
 fs.writeFileSync(path.join(out, 'index.html'), simplePage({ path: '/writing/', cls: 'pg-writing', header: headerFor('writing'), main: fx.writing(),
-  title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, and plain-English explanations of cases for Australian law students.',
+  title: 'Writing | Lucas William Sluiter', desc: 'Essays on law, finance and technology by Lucas William Sluiter, and plain-English explanations of cases and sections for Australian law students.',
   ld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Writing', url: SITE + '/writing/', author: person } }));
 fs.mkdirSync(path.join(root, 'profile'), { recursive: true });
 fs.writeFileSync(path.join(root, 'profile', 'index.html'), simplePage({ path: '/profile/', cls: 'pg-about', type: 'profile', header: headerFor('about', true), main: fx.about(),
