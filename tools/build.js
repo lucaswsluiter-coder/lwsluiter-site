@@ -52,6 +52,7 @@ for (const e of ESSAYS) {
   const t = Date.parse(e.d + ' UTC'), iso = isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
   const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: title, description: desc, url: url, mainEntityOfPage: url, image: cardFor(e.s),
     author: { '@type': 'Person', name: 'Lucas William Sluiter', url: SITE + '/' }, publisher: { '@type': 'Person', name: 'Lucas William Sluiter' } };
+  if (e.c.length) ld.keywords = e.c.map(fx.plain).join(', ');
   if (iso) ld[e.k === 'case' ? 'dateModified' : 'datePublished'] = iso; // a case page only says when it was last updated
   const page = `<!DOCTYPE html>
 <html lang="en-AU" class="wf">
