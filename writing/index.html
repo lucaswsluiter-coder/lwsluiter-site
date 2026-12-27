@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>try { var CL = sessionStorage.getItem('curtain'); if (CL !== null) { sessionStorage.removeItem('curtain'); document.documentElement.className += ' arriving'; } } catch (e) {}</script>
-<title>Writing | Lucas William Sluiter</title>
-<meta name="description" content="Essays on law, finance and technology by Lucas William Sluiter, and plain-English explanations of cases and sections for Australian law students.">
+<title>Australian law cases explained, and essays | Lucas Sluiter</title>
+<meta name="description" content="Lucas Sluiter explains the cases and sections that come up in an Australian law degree, and writes essays on law, finance and technology.">
 <meta name="author" content="Lucas William Sluiter">
+<meta name="robots" content="max-snippet:-1, max-image-preview:large">
 <link rel="canonical" href="https://lwsluiter.au/writing/">
 <link rel="alternate" type="application/rss+xml" title="Essays by Lucas William Sluiter" href="/feed.xml">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Writing | Lucas William Sluiter">
-<meta property="og:description" content="Essays on law, finance and technology by Lucas William Sluiter, and plain-English explanations of cases and sections for Australian law students.">
+<meta property="og:title" content="Australian law cases explained, and essays | Lucas Sluiter">
+<meta property="og:description" content="Lucas Sluiter explains the cases and sections that come up in an Australian law degree, and writes essays on law, finance and technology.">
 <meta property="og:url" content="https://lwsluiter.au/writing/">
 <meta property="og:image" content="https://lwsluiter.au/og.png">
 <meta property="og:image:width" content="1200">
@@ -19,7 +20,7 @@
 <meta property="og:site_name" content="Lucas William Sluiter">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Writing","url":"https://lwsluiter.au/writing/","author":{"@type":"Person","name":"Lucas William Sluiter","url":"https://lwsluiter.au/","image":"https://lwsluiter.au/headshot.png","jobTitle":"Law Clerk","alumniOf":{"@type":"CollegeOrUniversity","name":"Macquarie University"},"sameAs":["https://www.linkedin.com/in/lucaswsluiter/"]}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Writing","url":"https://lwsluiter.au/writing/","author":{"@type":"Person","@id":"https://lwsluiter.au/#lucas","name":"Lucas William Sluiter","alternateName":["Lucas Sluiter","Lucas W. Sluiter"],"url":"https://lwsluiter.au/profile/","image":"https://lwsluiter.au/headshot.png","jobTitle":"Law Clerk","alumniOf":{"@type":"CollegeOrUniversity","name":"Macquarie University"},"sameAs":["https://www.linkedin.com/in/lucaswsluiter/"]},"hasPart":[{"@type":"Article","headline":"Chan v Cresdon explained","url":"https://lwsluiter.au/cases/chan-v-cresdon/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Not a real boy: artificial intelligence, candour, and the liability of Geppetto","url":"https://lwsluiter.au/writing/not-a-real-boy/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"The luxury of principle: Fetherston v Fetherston [2026] NSWSC 1617 and the ghost of Bleak House","url":"https://lwsluiter.au/writing/fetherston-v-fetherston/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Cassegrain v Gerard Cassegrain & Co explained","url":"https://lwsluiter.au/cases/cassegrain-v-gerard-cassegrain/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Section 42 Real Property Act 1900 (NSW) explained: indefeasibility","url":"https://lwsluiter.au/cases/section-42-real-property-act/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Kramer v Stone explained","url":"https://lwsluiter.au/cases/kramer-v-stone/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Hospital Products v United States Surgical Corporation explained","url":"https://lwsluiter.au/cases/hospital-products-v-united-states-surgical-corporation/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Stubbings v Jams 2 explained","url":"https://lwsluiter.au/cases/stubbings-v-jams-2/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Elisha v Vision Australia explained","url":"https://lwsluiter.au/cases/elisha-v-vision-australia/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Bird v DP explained","url":"https://lwsluiter.au/cases/bird-v-dp/","author":{"@id":"https://lwsluiter.au/#lucas"}},{"@type":"Article","headline":"Section 232 Corporations Act 2001 (Cth) explained: oppression","url":"https://lwsluiter.au/cases/section-232-corporations-act/","author":{"@id":"https://lwsluiter.au/#lucas"}}]}</script>
 <link rel="preload" href="/fonts/newsreader-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -65,6 +66,7 @@
   .essay h1 { font-weight: 500; font-size: clamp(38px, 5.2vw, 68px); line-height: 1.05; letter-spacing: -.02em; margin: 22px 0 0; max-width: 15em; }
   .essay .catch { font-size: 18px; margin-top: 22px; max-width: 40em; }
   .meta { font: 500 14px var(--ui); color: var(--muted); margin-top: 18px; }
+  .meta a { color: inherit; transition: color .2s ease; } .meta a:hover { color: var(--ox); }
   .brief { margin: 52px 0 0 126px; max-width: 35em; padding: 22px 26px 24px; background: var(--wash); border-left: 3px solid var(--ox); }
   .brief h2 { font: 600 14px var(--ui); margin: 0 0 8px; color: var(--ox); }
   .brief p { margin: 0; font-size: 20px; line-height: 1.5; }
