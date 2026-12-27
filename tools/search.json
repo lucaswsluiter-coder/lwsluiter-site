@@ -10,12 +10,14 @@
   "chan-v-cresdon": {
     "title": "Chan v Cresdon (1989) 168 CLR 242 explained | Lucas Sluiter",
     "description": "Lucas Sluiter explains Chan v Cresdon in plain English: the facts, the decision, the dissent, and an example exam answer. For Property Law students in NSW.",
-    "topic": "Equitable leases and guarantees"
+    "topic": "Equitable leases and guarantees",
+    "name": "Chan v Cresdon Pty Ltd"
   },
   "cassegrain-v-gerard-cassegrain": {
     "title": "Cassegrain v Cassegrain [2015] HCA 2 explained | Lucas Sluiter",
     "description": "Lucas Sluiter explains Cassegrain in plain English: fraud, joint tenants, the $1 transfer, and an example exam answer. For Property Law students in NSW.",
-    "topic": "Fraud and joint tenants"
+    "topic": "Fraud and joint tenants",
+    "name": "Cassegrain v Gerard Cassegrain & Co Pty Ltd"
   },
   "section-42-real-property-act": {
     "title": "Section 42 Real Property Act (NSW) explained | Lucas Sluiter",
@@ -25,27 +27,32 @@
   "kramer-v-stone": {
     "title": "Kramer v Stone [2024] HCA 48 explained | Lucas Sluiter",
     "description": "Lucas Sluiter explains Kramer v Stone in plain English: proprietary estoppel by encouragement, the dissent, and an example exam answer.",
-    "topic": "Proprietary estoppel by encouragement"
+    "topic": "Proprietary estoppel by encouragement",
+    "name": "Kramer v Stone"
   },
   "harris-v-digital-pulse": {
     "title": "Harris v Digital Pulse explained | Lucas Sluiter",
     "description": "Can equity punish? Lucas Sluiter explains Harris v Digital Pulse (2003) 56 NSWLR 298 and the fusion fallacy in plain English, for Equity students.",
-    "topic": "Exemplary damages in equity"
+    "topic": "Exemplary damages in equity",
+    "name": "Harris v Digital Pulse Pty Ltd"
   },
   "stubbings-v-jams-2": {
     "title": "Stubbings v Jams 2 [2022] HCA 6 explained | Lucas Sluiter",
     "description": "Lucas Sluiter explains Stubbings v Jams 2 in plain English: unconscionable conduct, and why the certificates of advice didn’t protect the lenders.",
-    "topic": "Unconscionable conduct in lending"
+    "topic": "Unconscionable conduct in lending",
+    "name": "Stubbings v Jams 2 Pty Ltd"
   },
   "elisha-v-vision-australia": {
     "title": "Elisha v Vision Australia [2024] HCA 50 | Lucas Sluiter",
     "description": "Lucas Sluiter explains Elisha v Vision Australia in plain English: damages for psychiatric injury, Addis v Gramophone, remoteness and the dissent.",
-    "topic": "Psychiatric injury caused by a dismissal"
+    "topic": "Psychiatric injury caused by a dismissal",
+    "name": "Elisha v Vision Australia Ltd"
   },
   "bird-v-dp": {
     "title": "Bird v DP [2024] HCA 41 explained | Lucas Sluiter",
     "description": "Lucas Sluiter explains Bird v DP in plain English: vicarious liability, why ‘akin to employment’ isn’t enough, and how AA [2026] HCA 2 fits with it.",
-    "topic": "Vicarious liability"
+    "topic": "Vicarious liability",
+    "name": "Bird v DP (a pseudonym)"
   },
   "section-232-corporations-act": {
     "title": "Section 232 Corporations Act explained | Lucas Sluiter",
@@ -55,6 +62,7 @@
   "hospital-products-v-united-states-surgical-corporation": {
     "title": "Hospital Products v USSC explained | Lucas Sluiter",
     "description": "Lucas Sluiter explains Hospital Products v United States Surgical Corporation (1984) 156 CLR 41: when a commercial contract creates fiduciary duties.",
-    "topic": "Fiduciary duties in commercial contracts"
+    "topic": "Fiduciary duties in commercial contracts",
+    "name": "Hospital Products Ltd v United States Surgical Corporation"
   }
 }

@@ -8,7 +8,7 @@ const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); i
 const style = between('<style>', '</style>');
 const pure = between('/*<pure>*/', '/*</pure>*/');
 const ESSAYS = [];
-const fx = new Function('ESSAYS', 'HEAD', 'BODY', pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm, writing: writing, about: about, home: home };')(ESSAYS, '/headshot.png', '/portrait.png');
+const fx = new Function('ESSAYS', 'HEAD', 'BODY', pure + '; return { esc: esc, plain: plain, essay: essay, norm: norm, writing: writing, about: about, home: home };')(ESSAYS, '/headshot.webp', '/portrait.webp');
 const headerRaw = '<header class="site">' + between('<header class="site">', '</header>') + '</header>';
 const headerFor = (k, dark) => headerRaw.replace('data-k="' + k + '"', 'data-k="' + k + '" aria-current="page"').replace('<header class="site">', dark ? '<header class="site dark">' : '<header class="site">');
 const header = headerFor('writing');
@@ -28,7 +28,7 @@ const attr = s => fx.esc(s).replace(/\s+/g, ' ').trim();
 // The page heading, the link previews and the brief itself are never changed.
 const SEARCH = JSON.parse(fs.readFileSync(path.join(__dirname, 'search.json'), 'utf8'));
 // The few words under a case's name on the Writing page
-ESSAYS.forEach(e => { e.topic = (SEARCH[e.s] || {}).topic || ''; });
+ESSAYS.forEach(e => { e.topic = (SEARCH[e.s] || {}).topic || ''; e.name = (SEARCH[e.s] || {}).name || ''; });
 const shorten = (s, n = 155) => { s = s.replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const cut = s.slice(0, n), end = cut.lastIndexOf('. '); return end > 70 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:–-]+$/, '') + '…'; };
 
 const out = path.join(root, 'writing');
