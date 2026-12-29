@@ -448,7 +448,7 @@ var FIGS = {
       'Source: Union Bancaire Privée, September 2026. Operating cash flow and capital expenditure.');
   },
   debt: function () {
-    var row = [[347, '30%', 'Banks and private credit'], [210, '18%', 'Insurers'], [186, '16%', 'Investment funds'], [225, '19%', 'Other investors'], [206, '18%', 'Nobody can say']];
+    var row = [[347, '30%', 'Banks and private credit'], [210, '18%', 'Insurers'], [186, '16%', 'Investment funds'], [225, '19%', 'Other investors'], [206, '18%', 'Unidentified holders']];
     return figure('Who’s owed the money?', 'Holders of the debt behind the AI build-out, end of 2025, US$1.2 trillion in total',
       '<div class="owed">' + row.map(function (d, i) { return '<div' + (i === 4 ? ' class="lost"' : '') + tip('US$' + d[0] + ' billion', i === 4 ? 'With no holder the BIS could trace' : i === 3 ? 'Pension funds and others' : 'Of US$1,174 billion', d[2] + ', ' + d[1]) + ' style="--w:' + d[0] + ';--d:' + (i * .16).toFixed(2) + 's"><i data-at></i><p><b>' + d[1] + '</b><span>' + d[2] + '</span></p></div>'; }).join('') + '</div>',
       'Source: Bank for International Settlements, Bulletin 143, December 2026. Largely estimates; rounded, so the shares add to 101%.');
