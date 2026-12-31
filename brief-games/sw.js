@@ -1,5 +1,5 @@
 // Fresh from the internet when there is one, from this phone when there isn't.
-const C="bg-5521039446",F=["./","app.js?v=5521039446","fonts/archivo-latin-400-normal.woff2","fonts/archivo-latin-500-normal.woff2","fonts/archivo-latin-600-normal.woff2","fonts/gloock-latin-400-normal.woff2","fonts/newsreader-latin-400-normal.woff2","fonts/newsreader-latin-500-normal.woff2"];
+const C="bg-ed50b9f77f",F=["./","app.js?v=ed50b9f77f","fonts/archivo-latin-400-normal.woff2","fonts/archivo-latin-500-normal.woff2","fonts/archivo-latin-600-normal.woff2","fonts/gloock-latin-400-normal.woff2","fonts/newsreader-latin-400-normal.woff2","fonts/newsreader-latin-500-normal.woff2"];
 addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>skipWaiting())));
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("bg-")&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener("fetch",e=>{const r=e.request,u=new URL(r.url);if(r.method!=="GET"||u.origin!==location.origin)return;
