@@ -54,7 +54,7 @@ HAIRCUT|A creditor's cut in what it's owed
 CRAMDOWN|Plan confirmed over a class that said no
 BOARD|Directors as a group
 QUORUM|Fewest people needed for a valid meeting
-PROXY|Someone who votes for you
+PROXY|Votes in your place at a meeting
 PAROL|Evidence rule: ___ evidence
 OFFER|Carlill's was made to the world
 DURESS|Illegitimate pressure to sign
