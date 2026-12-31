@@ -204,6 +204,17 @@
       </section>
     </div>
 
+    <section class="full" id="games" hidden style="margin-top:38px;padding-top:22px;border-top:1px solid var(--ink)">
+      <h2>Brief Games</h2>
+      <p class="sub" id="gSay"></p>
+      <div class="grid">
+        <div><h2 style="font-size:17px">How many came back</h2><p class="sub">Each bar is the number of people who played on at least that many different days.</p><ul class="bars" id="gDays"></ul></div>
+        <div><h2 style="font-size:17px">What they played</h2><p class="sub">Games finished, counted once per person every few hours.</p><ul class="bars" id="gPlayed"></ul></div>
+      </div>
+      <p class="sub" id="gRest" style="margin-top:14px"></p>
+      <p class="sub">Two people with the same kind of phone on the same wifi can be counted as one, and a phone that switches to the Home Screen version starts again as a new player.</p>
+    </section>
+
     <p class="foot">To tell LinkedIn readers apart from everyone else, end the link in your post with <code>?ref=linkedin</code>, for example <code>lwsluiter.au/writing/not-a-real-boy/?ref=linkedin</code>. Readers using an ad blocker are not counted.</p>
     <p class="foot">Your own visits on this browser aren’t counted. Open this page once on each phone, computer or browser you use.</p>
   </div>
@@ -257,6 +268,12 @@
     $('token').value = ''; $('token').focus();
   }
 
+  var GAME = /^\/?brief-games(\/|$)/;
+  function every(after, got) { // all the counted paths, a page at a time
+    return api('/paths?limit=200' + (after ? '&after=' + after : '')).then(function (d) { var l = d.paths || []; got = got.concat(l); return d.more && l.length ? every(l[l.length - 1].id, got) : got; });
+  }
+  function only(ids) { return ids.map(function (i) { return '&include_paths=' + i; }).join(''); }
+
   function load() {
     if (!store.get(KEY)) return showGate();
     var id = ++loadId, r = range();
@@ -267,10 +284,16 @@
 
     var out = {};
     // One request at a time: GoatCounter limits how fast its API can be called.
-    api('/stats/total?' + r.q)
-      .then(function (d) { out.total = d; return api('/stats/toprefs?limit=20&' + r.q); })
-      .then(function (d) { out.refs = d; return api('/stats/locations?limit=8&' + r.q); })
-      .then(function (d) { out.loc = d; return api('/stats/hits?limit=50&group=day&' + r.q); })
+    var inc = '';
+    every(0, []).then(function (l) {
+        var mine = l.filter(function (p) { return !GAME.test(p.path); }).map(function (p) { return p.id; }); out.games = l.filter(function (p) { return GAME.test(p.path); }).map(function (p) { return p.id; });
+        if (out.games.length && mine.length) inc = only(mine);
+        return out.games.length ? api('/stats/hits?limit=100&group=day&' + r.q + only(out.games)) : { hits: [] };
+      })
+      .then(function (d) { out.play = d.hits || []; return api('/stats/total?' + r.q + inc); })
+      .then(function (d) { out.total = d; return api('/stats/toprefs?limit=20&' + r.q + inc); })
+      .then(function (d) { out.refs = d; return api('/stats/locations?limit=8&' + r.q + inc); })
+      .then(function (d) { out.loc = d; return api('/stats/hits?limit=50&group=day&' + r.q + inc); })
       .then(function (d) {
         out.hits = d; if (id !== loadId) return;
         render(out, r);
@@ -303,7 +326,25 @@
     lastTrend = series; drawTrend(series);
     drawDonut(refs, total);
     drawCountries((d.loc.stats || []).filter(function (s) { return s.count > 0; }), total);
-    drawPages(d.hits.hits || [], total, r);
+    drawPages((d.hits.hits || []).filter(function (h) { return !GAME.test(h.path); }), total, r);
+    drawGames(d.play || []);
+  }
+
+  /* Brief Games: how many came back, and what they played */
+  function drawGames(hits) {
+    var box = $('games'), by = {}; hits.forEach(function (h) { by[h.path.replace(/^\//, '')] = h.count || 0; });
+    box.hidden = !hits.length; if (!hits.length) return;
+    var pick = function (re) { return hits.filter(function (h) { return re.test(h.path) && h.count > 0; }); };
+    var one = by['brief-games/day-01'] || 0, two = by['brief-games/day-02'] || 0;
+    $('gSay').textContent = one ? fmt(one) + (one === 1 ? ' person has' : ' people have') + ' finished a game, and ' + fmt(two) + ' came back to play on a second day.' : 'Nobody has finished a game in this period yet.';
+    bars('gDays', pick(/day-\d+$/).sort(function (a, b) { return a.path < b.path ? -1 : 1; }).map(function (h) { var n = +h.path.slice(-2); return { name: n === 1 ? 'First day' : 'Day ' + n, count: h.count }; }), one);
+    bars('gPlayed', pick(/game-/).sort(function (a, b) { return b.count - a.count; }).map(function (h) { return { name: h.title.replace(/^Brief Games: finished /, ''), count: h.count }; }));
+    $('gRest').textContent = fmt(by['brief-games/'] || by['brief-games'] || 0) + ' visits to the page, ' + fmt(by['brief-games/home-screen'] || 0) + ' of them from the Home Screen. Law chosen: ' + fmt(by['brief-games/law-au'] || 0) + ' Australia, ' + fmt(by['brief-games/law-us'] || 0) + ' US, ' + fmt(by['brief-games/law-both'] || 0) + ' both.';
+  }
+  function bars(id, rows, whole) {
+    var ul = $(id); ul.textContent = ''; if (!rows.length) { ul.appendChild(el('li', 'empty', 'Nothing yet.')); return; }
+    var max = Math.max.apply(null, rows.map(function (r) { return r.count; }));
+    rows.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'n', r.name)); var tr = el('div', 'track'), f = el('div', 'fill'); f.style.width = (r.count / max * 100) + '%'; tr.appendChild(f); li.appendChild(tr); li.appendChild(el('span', 'num', fmt(r.count))); if (whole) li.title = pct(r.count, whole) + ' of everybody who started'; ul.appendChild(li); });
   }
 
   /* line chart */
