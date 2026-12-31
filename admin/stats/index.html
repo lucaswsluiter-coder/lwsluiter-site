@@ -211,6 +211,8 @@
         <div><h2 style="font-size:17px">How many came back</h2><p class="sub">Each bar is the number of people who played on at least that many different days.</p><ul class="bars" id="gDays"></ul></div>
         <div><h2 style="font-size:17px">What they played</h2><p class="sub">Games finished, counted once per person every few hours.</p><ul class="bars" id="gPlayed"></ul></div>
       </div>
+      <div id="gFromBox" hidden style="margin-top:22px"><h2 style="font-size:17px">Where they came from</h2><p class="sub">Only people who used a tagged link: ?li in your LinkedIn messages, ?uni in group chats, and ?s when somebody shares a score.</p>
+        <table><thead><tr><th>Link</th><th class="num">Opened it</th><th class="num">Finished a game</th><th class="num">Came back</th></tr></thead><tbody id="gFrom"></tbody></table></div>
       <p class="sub" id="gRest" style="margin-top:14px"></p>
       <p class="sub">Two people with the same kind of phone on the same wifi can be counted as one, and a phone that switches to the Home Screen version starts again as a new player.</p>
     </section>
@@ -339,6 +341,12 @@
     $('gSay').textContent = one ? fmt(one) + (one === 1 ? ' person has' : ' people have') + ' finished a game, and ' + fmt(two) + ' came back to play on a second day.' : 'Nobody has finished a game in this period yet.';
     bars('gDays', pick(/day-\d+$/).sort(function (a, b) { return a.path < b.path ? -1 : 1; }).map(function (h) { var n = +h.path.slice(-2); return { name: n === 1 ? 'First day' : 'Day ' + n, count: h.count }; }), one);
     bars('gPlayed', pick(/game-/).sort(function (a, b) { return b.count - a.count; }).map(function (h) { return { name: h.title.replace(/^Brief Games: finished /, ''), count: h.count }; }));
+    var src = $('gFrom'); src.textContent = '';
+    [['li', 'LinkedIn messages'], ['uni', 'Group chats'], ['s', 'A friend\u2019s score']].forEach(function (s) {
+      var o = by['brief-games/open-' + s[0]] || 0, a = by['brief-games/from-' + s[0] + '-day-1'] || 0, b = by['brief-games/from-' + s[0] + '-day-2'] || 0; if (!o && !a) return;
+      var tr = el('tr'); tr.appendChild(el('td', '', s[1])); [o, a, b].forEach(function (n) { tr.appendChild(el('td', 'num', fmt(n))); }); src.appendChild(tr);
+    });
+    $('gFromBox').hidden = !src.children.length;
     $('gRest').textContent = fmt(by['brief-games/'] || by['brief-games'] || 0) + ' visits to the page, ' + fmt(by['brief-games/home-screen'] || 0) + ' of them from the Home Screen. Law chosen: ' + fmt(by['brief-games/law-au'] || 0) + ' Australia, ' + fmt(by['brief-games/law-us'] || 0) + ' US, ' + fmt(by['brief-games/law-both'] || 0) + ' both.';
   }
   function bars(id, rows, whole) {
