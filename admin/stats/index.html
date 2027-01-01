@@ -217,7 +217,8 @@
       </details>
      </div>
      <details id="gOld" class="old">
-      <summary>GoatCounter’s numbers, to compare</summary>
+      <summary>GoatCounter’s numbers, and answers missing from Top floor</summary>
+      <p class="sub" id="gOldMsg" role="status"></p>
 
       <div class="top dark">
         <div class="nums">
@@ -361,21 +362,23 @@
     var id = ++loadId;
     $('gate').hidden = true; $('dash').hidden = false; $('dashMsg').textContent = ''; $('stamp').textContent = 'Loading…';
     press('days', days); press('view', view); document.body.classList.toggle('g', view === 'games');
+    if (view === 'games') return fresh(id);
     // One request at a time: GoatCounter limits how fast its API can be called.
     (paths ? Promise.resolve(paths) : every(0, []))
-      .then(function (l) { paths = l; return view === 'games' ? games() : site(); })
+      .then(function (l) { paths = l; return site(); })
       .then(function (draw) {
         if (id !== loadId) return;
         $('vGames').hidden = view !== 'games'; $('vSite').hidden = view !== 'site'; draw();
         $('stamp').textContent = 'Updated ' + new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
       })
-      .catch(function (e) {
-        if (id !== loadId) return;
-        if (e.auth) { store.del(KEY); return showGate('GoatCounter did not accept that token. Check it was copied in full and has “Read statistics” ticked.'); }
-        $('stamp').textContent = '';
-        $('dashMsg').textContent = e.message && e.message.indexOf('GoatCounter') === 0 ? e.message + ' Try Refresh in a minute.'
-          : 'Could not reach GoatCounter. Check your connection, or turn off any ad blocker for this page, then Refresh.';
-      });
+      .catch(function (e) { if (id === loadId) failed(e); });
+  }
+
+  function failed(e) {
+    if (e.auth) { store.del(KEY); return showGate('GoatCounter did not accept that token. Check it was copied in full and has “Read statistics” ticked.'); }
+    $('stamp').textContent = '';
+    $('dashMsg').textContent = e.message && e.message.indexOf('GoatCounter') === 0 ? e.message + ' Try Refresh in a minute.'
+      : 'Could not reach GoatCounter. Check your connection, or turn off any ad blocker for this page, then Refresh.';
   }
 
   /* Brief Games, from our own counter */
@@ -385,13 +388,37 @@
     return fetch(OWN, { headers: { 'Authorization': 'Bearer ' + store.get(KEY) }, cache: 'no-store', credentials: 'omit' })
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(function (d) { return d.rows || []; }).catch(function () { return null; });
   }
+  // ours comes first and by itself, so the page is ready as soon as it answers. GoatCounter's numbers are only fetched if they're opened, or if ours isn't there
+  var rows = null, oldFor = '', quiet = false;
+  function clock() { return new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
+  function fresh(id) {
+    $('vGames').hidden = false; $('vSite').hidden = true; if (rows) drawOwn(rows);
+    return own().then(function (l) {
+      if (id !== loadId) return;
+      if (!l && rows) { $('stamp').textContent = 'Couldn’t reach the counter just now, so this is from a moment ago.'; return; }
+      if (l) rows = l; drawOwn(l); $('stamp').textContent = l ? 'Updated ' + clock() : '';
+      if (!l || $('gOld').open) old(id);
+    });
+  }
+  function old(id) {
+    var want = days + ' ' + id; if (oldFor === want) return; oldFor = want; $('gOldMsg').textContent = 'Loading…';
+    return (paths ? Promise.resolve(paths) : every(0, [])).then(function (l) { paths = l; return games(); })
+      .then(function (draw) { if (id === loadId) { draw(); $('gOldMsg').textContent = ''; } })
+      .catch(function (e) { if (id !== loadId) return; $('gOldMsg').textContent = ''; oldFor = ''; failed(e); });
+  }
+  // while the page is open and showing, look again every 15 seconds without touching anything you're reading
+  setInterval(function () {
+    if (quiet || view !== 'games' || document.hidden || $('dash').hidden || !rows) return; quiet = true; var id = loadId;
+    own().then(function (l) { quiet = false; if (!l || id !== loadId) return; $('stamp').textContent = 'Updated ' + clock(); if (JSON.stringify(l) === JSON.stringify(rows)) return; rows = l; drawOwn(l); });
+  }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && view === 'games' && rows) load(); });
   function keys(o) { return Object.keys(o || {}); }
   function uses(v) { return keys(v.s).length + keys(v.f).length > 0; }
   function gap(a, b) { return Math.round((date(b) - date(a)) / 864e5); }
   function rowsOf(id, rows) { var tb = $(id); tb.textContent = ''; rows.forEach(function (l) { var tr = el('tr'); l.forEach(function (x) { tr.appendChild(el('td', '', String(x))); }); tb.appendChild(tr); }); }
   function drawOwn(all) {
-    $('oNew').hidden = !all; $('oWait').hidden = !!all; $('gOld').open = !all;
-    if (!all) { $('oWait').textContent = 'Our own counter isn’t answering, so these are GoatCounter’s numbers. Nothing’s lost, because each phone keeps its own tally and sends it once the counter’s back.'; return; }
+    $('oNew').hidden = !all; $('oWait').hidden = !!all; if (!all) {
+      $('gOld').open = true; $('oWait').textContent = 'Our own counter isn’t answering, so these are GoatCounter’s numbers. Nothing’s lost, because each phone keeps its own tally and sends it once the counter’s back.'; return; }
     var today = ymd(new Date()), r = range(), from = ymd(r.start);
     all.forEach(function (p) { p.on = keys(p.d).sort(); p.play = p.on.filter(function (k) { return uses(p.d[k]); }); p.fin = p.on.some(function (k) { return keys(p.d[k].f).length; }); });
     var mine = all.filter(function (p) { return p.me; }), L = all.filter(function (p) { return !p.me; }), P = L.filter(function (p) { return p.play.length; }), back = P.filter(function (p) { return p.play.length > 1; });
@@ -426,19 +453,18 @@
       box.appendChild(el('b', '', 'Your own games are kept out of these numbers.'));
       var l = keys(mf).filter(function (g) { return g !== 'other'; }).map(function (g) { return (GN[g] || g) + (mf[g] > 1 ? ' (' + mf[g] + ')' : ''); });
       box.appendChild(document.createTextNode(' ' + (l.length ? 'Finished on your ' + (mine.length === 1 ? 'device' : mine.length + ' devices') + ' today: ' + l.join(', ') + '.' : 'You haven’t finished one today.')));
-    } else box.textContent = 'To check it’s counting, finish a game in this browser and press Refresh. It’ll show up here, and not in the numbers above.';
+    } else box.textContent = 'To check it’s counting, finish a game in this browser. It’ll show up here within a few seconds, and not in the numbers above.';
   }
 
   /* GoatCounter's version of the same thing */
   function games() {
     var MISS = /^\/?brief-games\/missing\//, all = paths.filter(function (p) { return GAME.test(p.path); }), miss = all.filter(function (p) { return MISS.test(p.path); }), mine = all.filter(function (p) { return !MISS.test(p.path); }), door = mine.filter(function (p) { return /^\/?brief-games\/?$/.test(p.path); }), r = range(), out = {};
-    if (!mine.length) return own().then(function (rows) { return function () { drawGames([], [], null, r, []); drawOwn(rows); }; });
+    if (!mine.length) return Promise.resolve(function () { drawGames([], [], null, r, []); });
     return api('/stats/hits?limit=100&group=day&' + always().q + only(mine))
       .then(function (d) { out.ever = d.hits || []; return days ? api('/stats/hits?limit=100&group=day&' + r.q + only(mine)) : d; })
       .then(function (d) { out.now = d.hits || []; return door.length ? api('/stats/total?' + r.q + only(door)) : null; })
       .then(function (d) { out.door = d; return miss.length ? api('/stats/hits?limit=100&group=day&' + r.q + only(miss.slice(-100))) : null; })
-      .then(function (d) { out.miss = d && d.hits || []; return own(); })
-      .then(function (rows) { return function () { drawGames(out.ever, out.now, out.door, r, out.miss); drawOwn(rows); }; });
+      .then(function (d) { out.miss = d && d.hits || []; return function () { drawGames(out.ever, out.now, out.door, r, out.miss); }; });
   }
   function index(hits) { var by = {}; hits.forEach(function (h) { by[h.path.replace(/^\//, '')] = h.count || 0; }); return function (k) { return by['brief-games/' + k] || 0; }; }
   function drawGames(ever, now, visits, r, missing) {
@@ -582,6 +608,7 @@
   $('tokenForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('token').value.trim(); if (!v) return; store.set(KEY, v); paths = null; load(); });
   $('forget').addEventListener('click', function () { store.del(KEY); loadId++; showGate('Token removed from this browser.'); });
   $('refresh').addEventListener('click', function () { paths = null; load(); });
+  $('gOld').addEventListener('toggle', function () { if (this.open && view === 'games' && !$('oNew').hidden) old(loadId); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-days]'), function (b) { b.addEventListener('click', function () { days = +b.dataset.days; store.set(RKEY, String(days)); load(); }); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) { b.addEventListener('click', function () { view = b.dataset.view; store.set(VKEY, view); load(); }); });
   var rt, rw = innerWidth; window.addEventListener('resize', function () { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rt); rt = setTimeout(function () { Object.keys(trends).forEach(function (id) { if ($(id).offsetParent) drawTrend(id); }); }, 150); });
