@@ -371,14 +371,18 @@
   function always() { var k = days; days = 0; var r = range(); days = k; return r; }
   function when() { return days ? 'in the last ' + days + ' days' : 'so far'; }
 
+  // GoatCounter allows four questions a second. When it turns one away the browser only says it couldn't connect, so leave a gap between them and ask again after a failure
+  var nextAt = 0;
   function api(path, tries) {
-    return fetch(API + path, { headers: { 'Authorization': 'Bearer ' + store.get(KEY), 'Content-Type': 'application/json' }, cache: 'no-store', credentials: 'omit' })
+    var n = tries || 0, now = Date.now(), at = Math.max(now, nextAt); nextAt = at + 340;
+    return wait(at - now).then(function () { return fetch(API + path, { headers: { 'Authorization': 'Bearer ' + store.get(KEY), 'Content-Type': 'application/json' }, cache: 'no-store', credentials: 'omit' }); })
       .then(function (r) {
-        if (r.status === 429 && (tries || 0) < 3) return wait(1500).then(function () { return api(path, (tries || 0) + 1); });
         if (r.status === 401 || r.status === 403) { var e = new Error('auth'); e.auth = true; throw e; }
-        if (!r.ok) throw new Error('GoatCounter answered with error ' + r.status + '.');
+        if (r.status === 429 || r.status >= 500) throw new Error('GoatCounter answered with error ' + r.status + '.');
+        if (!r.ok) { var f = new Error('GoatCounter answered with error ' + r.status + '.'); f.final = true; throw f; }
         return r.json();
-      });
+      })
+      .catch(function (e) { if (e.auth || e.final || n >= 4) throw e; nextAt = Math.max(nextAt, Date.now() + 900 + n * 700); return api(path, n + 1); });
   }
 
   function showGate(message) {
@@ -421,7 +425,7 @@
 
   function failed(e) {
     if (e.auth) { store.del(KEY); return showGate('GoatCounter did not accept that token. Check it was copied in full and has “Read statistics” ticked.'); }
-    $('stamp').textContent = '';
+    $('stamp').textContent = ''; Array.prototype.forEach.call(document.querySelectorAll('#vSite .empty'), function (x) { if (x.textContent === 'Loading…') x.textContent = 'Nothing to show yet.'; });
     $('dashMsg').textContent = e.message && e.message.indexOf('GoatCounter') === 0 ? e.message + ' Try Refresh in a minute.'
       : 'Could not reach GoatCounter. Check your connection, or turn off any ad blocker for this page, then Refresh.';
   }
@@ -576,8 +580,8 @@
     var r = at(d), w = d && at(d, 1).start >= SITE_START ? at(d, 1) : null, none = { total: {}, refs: {}, loc: {}, hits: {} };
     var game = paths.some(function (p) { return GAME.test(p.path); }), mine = paths.filter(function (p) { return !GAME.test(p.path); }), inc = game && mine.length ? only(mine) : '';
     if (!mine.length) return Promise.resolve(none);
-    // all at once. GoatCounter allows four a second, and anything it turns away gets asked again
-    return Promise.all([api('/stats/total?' + r.q + inc), w ? api('/stats/total?' + w.q + inc) : null, api('/stats/hits?limit=50&group=day&' + r.q + inc), wait(350).then(function () { return api('/stats/toprefs?limit=20&' + r.q + inc); }), wait(350).then(function () { return api('/stats/locations?limit=8&' + r.q + inc); })])
+    // asked a third of a second apart, without waiting for each answer first
+    return Promise.all([api('/stats/total?' + r.q + inc), w ? api('/stats/total?' + w.q + inc) : null, api('/stats/hits?limit=50&group=day&' + r.q + inc), api('/stats/toprefs?limit=20&' + r.q + inc), api('/stats/locations?limit=8&' + r.q + inc)])
       .then(function (l) { return { total: l[0], was: l[1] && { total: l[1].total }, hits: { hits: (l[2].hits || []).map(function (h) { return { path: h.path, path_id: h.path_id, title: h.title, count: h.count }; }) }, refs: l[3], loc: l[4] }; });
   }
   function drawSite(d, r) {
