@@ -250,7 +250,7 @@
         <p>Your own devices are kept apart. A browser counts as yours once you’ve opened this page or the editor in it.</p>
         <p>Safari can clear a site that hasn’t been opened for a week, which makes somebody look new when they come back. That doesn’t happen from the Home Screen or in the app.</p>
         <p>Anybody can switch the counting off in the game’s Settings, and that deletes what’s here about their phone.</p>
-        <p>The sources come from the end of the link they tapped: <code>?li</code> in your LinkedIn messages, <code>?uni</code> in group chats, <code>?tt</code> in your TikTok bio, and <code>?s</code>, which is added when somebody shares a score.</p>
+        <p>The sources come from the end of the link they tapped: <code>?li</code> in your LinkedIn messages, <code>?uni</code> in group chats, <code>?tt</code> in your TikTok bio, <code>/hi</code> for the link your dad passes on, and <code>?s</code>, which is added when somebody shares a score.</p>
       </details>
      </div>
      <details id="gOld" class="old">
@@ -499,7 +499,7 @@
     var gm = gs.length ? G[gs[0]].s : 1; fold($('oGames'), gs, function (g) { var q = G[g].q, top = keys(q).sort(function (a, b) { return q[b] - q[a] || a - b; })[0], C = (window.COVERS || {})[g], pic = el('span', 'cover'); if (C) { pic.style.background = C.c; pic.innerHTML = C.a; }
       var out = G[g].s - G[g].f, quit = !out ? 'Everybody who played it finished it.' : (G[g].f ? fmt(G[g].f) + ' finished, ' + fmt(out) + ' didn’t.' : 'Nobody’s finished it yet.') + (top !== undefined && !NOAT[g] && q[top] > 1 ? ' They mostly leave at question ' + (+top + 1) + '.' : '');
       return who(pic, C ? C.n : GN[g] || g, quit, G[g].s, G[g].f, gm); });
-    var src = [['li', 'LinkedIn messages', 'linkedin', '#0a66c2'], ['uni', 'Group chats', 'chat', '#2c8a57'], ['tt', 'TikTok', 'tiktok', '#111111'], ['s', 'A score somebody shared', 'trophy', '#a4761f'], ['', 'Straight to it, or not known', 'link', '#566070']].map(function (x) { var l = L.filter(function (p) { return (p.w || '') === x[0]; }); return { k: x[0], name: x[1], i: x[2], c: x[3], n: l.length, f: l.filter(function (p) { return p.fin; }).length, b: l.filter(function (p) { return p.play.length > 1; }).length }; }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n; });
+    var src = [['li', 'LinkedIn messages', 'linkedin', '#0a66c2'], ['uni', 'Group chats', 'chat', '#2c8a57'], ['tt', 'TikTok', 'tiktok', '#111111'], ['hi', "Dad's colleagues", 'user', '#7a5a2a'], ['s', 'A score somebody shared', 'trophy', '#a4761f'], ['', 'Straight to it, or not known', 'link', '#566070']].map(function (x) { var l = L.filter(function (p) { return (p.w || '') === x[0]; }); return { k: x[0], name: x[1], i: x[2], c: x[3], n: l.length, f: l.filter(function (p) { return p.fin; }).length, b: l.filter(function (p) { return p.play.length > 1; }).length }; }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n; });
     $('oFromBox').hidden = !src.length; var tot = src.reduce(function (a, b) { return a + b.n; }, 0), lead = src.filter(function (x) { return x.k; })[0];
     $('oFromSub').textContent = src.length < 2 || !lead || lead.n < 2 ? '' : (lead.k === 's' ? 'Shared scores are' : lead.name + ' are') + ' your best link so far, with ' + fmt(lead.n) + ' of the ' + fmt(tot) + ' people who’ve opened it.';
     fold($('oFrom'), src, function (x) { return who(logo(x.i, x.c), x.name, (x.f ? fmt(x.f) + ' finished a game' : 'Nobody’s finished a game yet') + (x.b ? ', and ' + fmt(x.b) + ' came back another day.' : '.'), x.n, x.f, src[0].n); });
@@ -561,7 +561,7 @@
     missing = missing.filter(function (h) { return h.count > 0; }).sort(byCount); $('gMissBox').hidden = !missing.length;
     list('gMiss', missing.map(function (h) { return { name: h.title.replace(/^Top floor, missing: /, ''), n: h.count }; }));
     var src = $('gFrom'); src.textContent = '';
-    [['li', 'LinkedIn messages'], ['uni', 'Group chats'], ['tt', 'TikTok'], ['s', 'Shared scores']].forEach(function (s) {
+    [['li', 'LinkedIn messages'], ['uni', 'Group chats'], ['tt', 'TikTok'], ['hi', "Dad's colleagues"], ['s', 'Shared scores']].forEach(function (s) {
       var o = get('open-' + s[0]), a = get('from-' + s[0] + '-day-1'), b = get('from-' + s[0] + '-day-2'); if (!o && !a && !b) return;
       var tr = el('tr'); tr.appendChild(el('td', '', s[1])); [o, a, b].forEach(function (n) { tr.appendChild(el('td', '', fmt(n))); }); src.appendChild(tr);
     });
