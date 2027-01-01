@@ -59,6 +59,7 @@
 
   /* the answer, first */
   .top { padding: 24px 26px 22px; margin-bottom: 40px; background: var(--wash); border-radius: 4px; }
+  .mine { margin: -18px 0 40px; font-size: 17px; line-height: 1.5; color: var(--muted); max-width: 62ch; } .mine b { color: var(--ink); }
   .warn { margin: 0 0 24px; padding: 14px 16px; border-left: 3px solid var(--ox, #7b2233); background: var(--wash); font-size: 16px; line-height: 1.45; }
   .old { margin-top: 40px; } .old .dark .say { color: #f4f1e8; } .old > summary { margin-bottom: 20px; } .scroll { overflow-x: auto; }
   .nums { display: grid; grid-template-columns: repeat(2, auto) 1fr; gap: 12px 52px; }
@@ -178,6 +179,7 @@
         </div>
         <p class="say" id="oSay"></p>
       </div>
+      <p class="mine" id="oMine"></p>
       <section>
         <h2>How many keep coming back</h2>
         <p class="sub">Only people who started long enough ago to tell.</p>
@@ -203,10 +205,6 @@
       <section id="oLawBox">
         <h2>Which law they picked</h2>
         <ul class="bars" id="oLaw"></ul>
-      </section>
-      <section id="oMineBox">
-        <h2>Your own devices</h2>
-        <p class="sub" id="oMine"></p>
       </section>
       <details>
         <summary>How the counting works</summary>
@@ -412,6 +410,7 @@
     var G = {}; P.forEach(function (p) { var s = {}, f = {}; p.play.forEach(function (k) { if (k < from) return; var v = p.d[k]; keys(v.s).concat(keys(v.f)).forEach(function (g) { s[g] = 1; }); keys(v.f).forEach(function (g) { f[g] = 1; }); keys(v.q).forEach(function (g) { if (v.f && v.f[g]) return; var q = (G[g] || (G[g] = { s: 0, f: 0, q: {} })).q, at = keys(v.q[g]).sort(function (a, b) { return b - a; })[0]; q[at] = (q[at] || 0) + 1; }); });
       keys(s).forEach(function (g) { (G[g] || (G[g] = { s: 0, f: 0, q: {} })).s++; }); keys(f).forEach(function (g) { G[g].f++; }); });
     var NOAT = { cross: 1, group: 1, pair: 1, fine: 1, paid: 1, pen: 1, file: 1, match: 1, move: 1, dep: 1 };
+    delete G.other; // finished before this counter started, and the phone doesn't remember which game
     var gs = keys(G).sort(function (a, b) { return G[b].s - G[a].s || G[b].f - G[a].f; });
     $('oGamesSub').textContent = gs.length ? 'If lots of people start a game and few finish it, that’s the one to fix. This is people, so playing it five times still counts once.' : 'Nobody’s played ' + when() + ' yet.';
     $('oGames').closest('table').hidden = !gs.length;
@@ -421,8 +420,13 @@
     function count(f, names) { return names.map(function (n) { return { name: n[1], n: P.filter(function (p) { return f(p) === n[0]; }).length }; }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n; }); }
     list('oOn', count(function (p) { return p.k === 'app' ? 'app' : p.p + (p.k === 'home' ? '+' : ''); }, [['app', 'The app'], ['ios', 'iPhone, in the browser'], ['ios+', 'iPhone, from the Home Screen'], ['android', 'Android, in the browser'], ['android+', 'Android, from the Home Screen'], ['computer', 'Computer'], ['computer+', 'Computer, installed']]), { of: P.length || 1 });
     var law = count(function (p) { return p.l; }, [['au', 'Australian'], ['us', 'American'], ['both', 'Both']]); $('oLawBox').hidden = !law.length; list('oLaw', law, { of: P.length || 1 });
-    var mf = 0; mine.forEach(function (p) { p.on.forEach(function (k) { keys(p.d[k].f).forEach(function (g) { mf += p.d[k].f[g]; }); }); });
-    $('oMine').textContent = mine.length ? many(mine.length, 'device') + ' of yours, with ' + many(mf, 'game') + ' finished. They’re not in any number above. To check the counting works, finish a game on one of them and press Refresh.' : 'None yet. Play a game in this browser and press Refresh, and it’ll show up here. It won’t change any number above.';
+    var mf = {}, box = $('oMine'); box.textContent = '';
+    mine.forEach(function (p) { var f = (p.d[today] || {}).f || {}; keys(f).forEach(function (g) { mf[g] = (mf[g] || 0) + f[g]; }); });
+    if (mine.length) {
+      box.appendChild(el('b', '', 'Your own games are kept out of these numbers.'));
+      var l = keys(mf).filter(function (g) { return g !== 'other'; }).map(function (g) { return (GN[g] || g) + (mf[g] > 1 ? ' (' + mf[g] + ')' : ''); });
+      box.appendChild(document.createTextNode(' ' + (l.length ? 'Finished on your ' + (mine.length === 1 ? 'device' : mine.length + ' devices') + ' today: ' + l.join(', ') + '.' : 'You haven’t finished one today.')));
+    } else box.textContent = 'To check it’s counting, finish a game in this browser and press Refresh. It’ll show up here, and not in the numbers above.';
   }
 
   /* GoatCounter's version of the same thing */
