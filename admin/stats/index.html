@@ -60,6 +60,7 @@
   /* the answer, first */
   .top { padding: 24px 26px 22px; margin-bottom: 40px; background: var(--wash); border-radius: 4px; }
   .nums { display: grid; grid-template-columns: repeat(2, auto) 1fr; gap: 12px 52px; }
+  #vGames .nums { grid-template-columns: repeat(3, auto) 1fr; gap: 12px 44px; } #vGames .nums .k { max-width: 8em; }
   .nums .v { display: block; font: 600 64px/1 var(--serif); letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; }
   .nums .k { display: block; margin-top: 6px; font-size: 17px; line-height: 1.35; max-width: 13em; }
   .say { font: 400 21px/1.4 var(--serif); margin: 20px 0 0; max-width: 50ch; text-wrap: pretty; }
@@ -116,6 +117,7 @@
     .top { margin-left: -18px; margin-right: -18px; border-radius: 0; padding: 22px 18px 20px; }
     .nums { gap: 12px 30px; grid-template-columns: 1fr 1fr; }
     .nums .v { font-size: 54px; }
+    #vGames .nums { grid-template-columns: repeat(3, 1fr); gap: 12px 14px; } #vGames .nums .k { font-size: 16px; }
     .say { font-size: 20px; }
     .seg { gap: 6px; }
   }
@@ -166,7 +168,8 @@
     <div id="vGames" hidden>
       <div class="top dark">
         <div class="nums">
-          <div><span class="v" id="gOne">–</span><span class="k">have finished a game so far</span></div>
+          <div><span class="v" id="gBegan">–</span><span class="k">have started a game</span></div>
+          <div><span class="v" id="gOne">–</span><span class="k">have finished one</span></div>
           <div><span class="v" id="gTwo">–</span><span class="k">have come back another day</span></div>
         </div>
         <p class="say" id="gSay"></p>
@@ -181,12 +184,18 @@
         <div class="trend" id="gTrend"></div>
       </section>
       <section>
-        <h2>Which games they finish</h2>
-        <ul class="bars" id="gPlayed"></ul>
+        <h2>Which games they play</h2>
+        <p class="sub">If lots of people start a game and few finish it, that’s the one to fix. Somebody who plays on two days counts twice here.</p>
+        <table><thead><tr><th>Game</th><th>Started</th><th>Finished</th></tr></thead><tbody id="gPlayed"></tbody></table>
+        <p class="sub" id="gNone" style="margin:14px 0 0">Nobody’s started a game yet.</p>
       </section>
       <section id="gFromBox">
         <h2>Which links are working</h2>
         <table><thead><tr><th>Link</th><th>Opened</th><th>Finished a game</th><th>Came back</th></tr></thead><tbody id="gFrom"></tbody></table>
+      </section>
+      <section id="gMissBox">
+        <h2>Top floor answers people say are missing</h2>
+        <ul class="bars" id="gMiss"></ul>
       </section>
       <section id="gLawBox">
         <h2>Which law they picked</h2>
@@ -196,6 +205,8 @@
         <summary>How the counting works</summary>
         <p>The link table only covers people who used a tagged link: <code>?li</code> in your LinkedIn messages, <code>?uni</code> in group chats, and <code>?s</code>, which is added when somebody shares a score.</p>
         <p>It’s all anonymous. Two people with the same kind of phone on the same wifi can be counted as one, and a phone that switches to the Home Screen version starts again as a new player.</p>
+        <p>Your own games don’t count in any browser where you’ve opened this page or the editor. To test the counting, play in a browser where you haven’t, or ask somebody else to.</p>
+        <p>Games were only counted from 6:23 pm on 31 December, and starts from the morning of 1 January.</p>
         <p>Somebody who opens the game twice in a day can be counted as two visits, and people with an ad blocker aren’t counted.</p>
       </details>
     </div>
@@ -323,17 +334,21 @@
 
   /* Brief Games */
   function games() {
-    var mine = paths.filter(function (p) { return GAME.test(p.path); }), door = mine.filter(function (p) { return /^\/?brief-games\/?$/.test(p.path); }), r = range(), out = {};
-    if (!mine.length) return Promise.resolve(function () { drawGames([], [], null, r); });
+    var MISS = /^\/?brief-games\/missing\//, all = paths.filter(function (p) { return GAME.test(p.path); }), miss = all.filter(function (p) { return MISS.test(p.path); }), mine = all.filter(function (p) { return !MISS.test(p.path); }), door = mine.filter(function (p) { return /^\/?brief-games\/?$/.test(p.path); }), r = range(), out = {};
+    if (!mine.length) return Promise.resolve(function () { drawGames([], [], null, r, []); });
     return api('/stats/hits?limit=100&group=day&' + always().q + only(mine))
       .then(function (d) { out.ever = d.hits || []; return days ? api('/stats/hits?limit=100&group=day&' + r.q + only(mine)) : d; })
       .then(function (d) { out.now = d.hits || []; return door.length ? api('/stats/total?' + r.q + only(door)) : null; })
-      .then(function (d) { return function () { drawGames(out.ever, out.now, d, r); }; });
+      .then(function (d) { out.door = d; return miss.length ? api('/stats/hits?limit=100&group=day&' + r.q + only(miss.slice(-100))) : null; })
+      .then(function (d) { return function () { drawGames(out.ever, out.now, out.door, r, d && d.hits || []); }; });
   }
   function index(hits) { var by = {}; hits.forEach(function (h) { by[h.path.replace(/^\//, '')] = h.count || 0; }); return function (k) { return by['brief-games/' + k] || 0; }; }
-  function drawGames(ever, now, visits, r) {
-    var all = index(ever), get = index(now), one = all('day-01'), two = all('day-02');
-    $('gOne').textContent = fmt(one); $('gTwo').textContent = fmt(two);
+  function drawGames(ever, now, visits, r, missing) {
+    var all = index(ever), get = index(now), two = all('day-02'), top = 0, best = 0;
+    // somebody who'd finished a game before the counting started never shows up as a day one, so the busiest day or game is a safer floor than day one alone
+    ever.forEach(function (h) { if (/brief-games\/day-\d+$/.test(h.path)) top = Math.max(top, h.count); if (/brief-games\/game-/.test(h.path)) best = Math.max(best, h.count); });
+    var one = Math.max(top, best ? 1 : 0), began = Math.max(all('began'), one);
+    $('gBegan').textContent = fmt(began); $('gOne').textContent = fmt(one); $('gTwo').textContent = fmt(two);
     var opened = visits ? visits.total || 0 : 0, home = get('home-screen');
     $('gSay').textContent = (one ? (two ? outOf(two, one) + ' came back. ' : 'Nobody’s come back on a second day yet. ') : '') +
       (opened ? 'The game was opened ' + (opened === 1 ? 'once' : fmt(opened) + ' times') : 'Nobody’s opened the game') + ' ' + when() + (home ? ', including ' + fmt(home) + ' from the Home Screen.' : '.');
@@ -341,7 +356,12 @@
       .sort(function (a, b) { return +a.path.slice(-2) - +b.path.slice(-2); })
       .map(function (h) { var n = +h.path.slice(-2); return { name: n === 1 ? 'Played at all' : 'Played on ' + n + ' days', n: h.count }; }), { of: one });
     trend('gTrend', visits, r);
-    list('gPlayed', now.filter(function (h) { return /brief-games\/game-/.test(h.path) && h.count > 0; }).sort(byCount).map(function (h) { return { name: h.title.replace(/^Brief Games: finished /, ''), n: h.count }; }));
+    var played = {}; now.forEach(function (h) { var m = /brief-games\/(game|start)-(\w+)$/.exec(h.path); if (!m || !h.count) return; var g = played[m[2]] || (played[m[2]] = { name: h.title.replace(/^Brief Games: (finished|started) /, ''), game: 0, start: 0 }); g[m[1]] = h.count; });
+    var rows = Object.keys(played).map(function (k) { var g = played[k]; g.start = Math.max(g.start, g.game); return g; }).sort(function (a, b) { return b.start - a.start || b.game - a.game; }), tb = $('gPlayed'); tb.textContent = '';
+    rows.forEach(function (g) { var tr = el('tr'); [g.name, fmt(g.start), fmt(g.game)].forEach(function (x) { tr.appendChild(el('td', '', x)); }); tb.appendChild(tr); });
+    tb.parentNode.hidden = !rows.length; $('gNone').hidden = !!rows.length;
+    missing = missing.filter(function (h) { return h.count > 0; }).sort(byCount); $('gMissBox').hidden = !missing.length;
+    list('gMiss', missing.map(function (h) { return { name: h.title.replace(/^Top floor, missing: /, ''), n: h.count }; }));
     var src = $('gFrom'); src.textContent = '';
     [['li', 'LinkedIn messages'], ['uni', 'Group chats'], ['s', 'Shared scores']].forEach(function (s) {
       var o = get('open-' + s[0]), a = get('from-' + s[0] + '-day-1'), b = get('from-' + s[0] + '-day-2'); if (!o && !a && !b) return;
