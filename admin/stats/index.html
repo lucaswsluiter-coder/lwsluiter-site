@@ -381,7 +381,7 @@
   }
 
   /* Brief Games, from our own counter */
-  var OWN = 'https://brief-games-docket.netlify.app/docket';
+  var OWN = 'https://scores.brief-games.workers.dev/docket';
   var GN = { cross: 'Cross-examine', group: 'In tray', pair: 'Across the Pacific', speed: 'On your feet', quiz: 'Five from the bench', move: 'Your move', paid: 'Who gets paid?', file: 'The long file', dep: 'Deposed', match: 'Case in point', line: 'Over the line', pen: 'Red pen', cov: 'Covenant check', fine: 'Fine print', top: 'Top floor', courts: 'In the courts', obj: 'Objection!', appeal: 'On appeal' };
   function own() {
     return fetch(OWN, { headers: { 'Authorization': 'Bearer ' + store.get(KEY) }, cache: 'no-store', credentials: 'omit' })
